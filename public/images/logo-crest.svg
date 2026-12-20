@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 212" fill="none">
+  <title>GOKULAM FINSERVE crest</title>
+  <path fill-rule="evenodd" clip-rule="evenodd" fill="url(#crest-frame)" d="M36 0H172L208 36V130L130 212H78L0 130V36L36 0ZM41 12L12 41V125L83 200H125L196 125V41L167 12H41Z"/>
+  <g transform="translate(49 45) scale(0.86)">
+    <path fill="url(#crest-g)" d="M33 0H92L118 26H89L82 19H42L21 40V78L42 99H82L97 84V79H60V60H78V48H97V36H118V92L92 118H33L0 85V33L33 0Z"/>
+  </g>
+  <defs>
+    <linearGradient id="crest-frame" x1="8" y1="204" x2="190" y2="6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C6922E"/>
+      <stop offset="1" stop-color="#E8C56E"/>
+    </linearGradient>
+    <linearGradient id="crest-g" x1="8" y1="204" x2="190" y2="6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C6922E"/>
+      <stop offset="1" stop-color="#E8C56E"/>
+    </linearGradient>
+  </defs>
+</svg>
