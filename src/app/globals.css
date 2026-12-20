@@ -5,62 +5,114 @@
   --font-display: var(--font-playfair), "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
-/* Royal Heritage Wealth palette */
+/* Sovereign Private Banking palette */
 @theme {
-  --color-burgundy: #4a0e1f;
-  --color-wine: #2c0712;
-  --color-ivory: #fcf9f2;
-  --color-champagne: #f4ece0;
-  --color-gold: #d49b2a;
-  --color-gold-bright: #e8b84b;
-  --color-gold-deep: #b8821d;
-  --color-gold-wash: #fdf6e3;
-  --color-espresso: #1e1417;
-  --color-espresso-soft: #57484d;
-  --color-cream: #fffdf8;
-  --color-blush: #e6d4d8;
-  --color-hairline: #e5dacb;
+  --color-navy: #0b1f3a;
+  --color-navy-deep: #061326;
+  --color-navy-mid: #14325b;
+  --color-navy-wash: #eef3f9;
 
-  --color-emerald-jewel: #0e7a4d;
-  --color-emerald-wash: #e9f7f1;
-  --color-amber-jewel: #c47f17;
-  --color-amber-wash: #fef5e7;
-  --color-crimson-jewel: #a61c4d;
-  --color-crimson-wash: #fcecf2;
-  --color-peacock-jewel: #0f6b75;
-  --color-peacock-wash: #e8f6f8;
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f9;
+
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-mist: #cbd5e1;
+  --color-hairline: #e2e8f0;
+
+  --color-gold: #c6922e;
+  --color-gold-bright: #e3b857;
+  --color-gold-deep: #9a6e1c;
+  --color-gold-wash: #fbf6ea;
+
+  --color-emerald: #057a55;
+  --color-emerald-deep: #045d41;
+  --color-emerald-wash: #ecfdf5;
+
+  --color-amber-jewel: #b47818;
+  --color-amber-deep: #8a5a0f;
+  --color-amber-wash: #fef8ec;
+
+  --color-sapphire: #1d4ed8;
+  --color-sapphire-deep: #1e3a8a;
+  --color-sapphire-wash: #eff6ff;
+
+  --color-teal: #0f766e;
+  --color-teal-deep: #115e59;
+  --color-teal-wash: #f0fdfa;
+
+  --color-danger: #be123c;
+  --color-danger-wash: #fff1f2;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
-    background: #fcf9f2;
-    color: #1e1417;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    accent-color: var(--color-navy);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  ::selection {
+    background: var(--color-gold-wash);
+    color: var(--color-navy);
+  }
+
   :focus-visible {
-    outline: 2px solid #d49b2a;
+    outline: 2px solid var(--color-gold);
     outline-offset: 2px;
+  }
+
+  /* Every interactive element reads as clickable: pointer cursor and subtle press feedback. */
+  button:not(:disabled),
+  a[href],
+  [role="button"],
+  [role="tab"],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):active,
+    a[href]:active,
+    [role="tab"]:active {
+      scale: 0.985;
+    }
   }
 }
 
 @layer utilities {
-  /* Crisp gold architectural gridlines for dark surfaces. */
-  .gridlines-gold {
+  /* Crisp architectural gridlines for deep Oxford navy surfaces. */
+  .gridlines-finance {
     background-image:
-      linear-gradient(rgba(232, 184, 75, 0.14) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(232, 184, 75, 0.14) 1px, transparent 1px);
+      linear-gradient(rgba(227, 184, 87, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(203, 213, 225, 0.08) 1px, transparent 1px);
     background-size: 64px 64px;
   }
 
-  /* Gold gradient text for accent words. */
+  /* Refined bullion gold gradient text for key display words. */
   .gold-text {
-    background-image: linear-gradient(100deg, #b8821d 0%, #d49b2a 35%, #f3cc69 55%, #d49b2a 80%, #b8821d 100%);
+    background-image: linear-gradient(100deg, #9a6e1c 0%, #c6922e 32%, #e8c56e 54%, #c6922e 78%, #9a6e1c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Bright bullion gold gradient text tuned for dark Oxford navy surfaces. */
+  .gold-text-dark {
+    background-image: linear-gradient(100deg, #c6922e 0%, #e3b857 42%, #f4dc95 60%, #e3b857 82%, #c6922e 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -68,60 +120,134 @@
 }
 
 /* Styled range slider: track fill is driven by --fill, --c1 and --c2. */
-.range-gold {
+.range-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
+  height: 7px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--c1) 0%, var(--c2) var(--fill), #e5dacb var(--fill), #e5dacb 100%);
+  background: linear-gradient(90deg, var(--c1) 0%, var(--c2) var(--fill), #e2e8f0 var(--fill), #e2e8f0 100%);
   outline: none;
   cursor: pointer;
 }
 
-.range-gold::-webkit-slider-thumb {
+.range-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 22px;
   height: 22px;
-  margin-top: -7px;
+  margin-top: -7.5px;
   border-radius: 50%;
-  background: #fffdf8;
+  background: #ffffff;
   border: 4px solid var(--c2);
-  box-shadow: 0 6px 16px -4px rgba(30, 20, 23, 0.35);
-  transition: transform 0.2s ease;
+  box-shadow: 0 6px 16px -4px rgba(11, 31, 58, 0.3);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
-.range-gold::-webkit-slider-thumb:hover {
+.range-slider::-webkit-slider-thumb:hover {
   transform: scale(1.12);
+  box-shadow: 0 8px 20px -4px rgba(11, 31, 58, 0.38);
 }
 
-.range-gold::-moz-range-thumb {
+.range-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fffdf8;
+  background: #ffffff;
   border: 4px solid var(--c2);
-  box-shadow: 0 6px 16px -4px rgba(30, 20, 23, 0.35);
+  box-shadow: 0 6px 16px -4px rgba(11, 31, 58, 0.3);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.range-gold::-moz-range-track {
+.range-slider::-moz-range-track {
   background: transparent;
 }
 
-.range-gold:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid #d49b2a;
+.range-slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--color-gold);
   outline-offset: 3px;
+}
+
+/* Progressive enhancement fallback for checkboxes in older browsers lacking accent-color */
+@supports not (accent-color: #0b1f3a) {
+  input[type="checkbox"].checkbox-brand {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  input[type="checkbox"].checkbox-brand + span {
+    position: relative;
+    padding-left: 1.75rem;
+    display: inline-block;
+  }
+
+  input[type="checkbox"].checkbox-brand + span::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.15rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid #94a3b8;
+    background: #ffffff;
+    border-radius: 4px;
+    box-sizing: border-box;
+  }
+
+  input[type="checkbox"].checkbox-brand:checked + span::before {
+    background-color: #0b1f3a;
+    border-color: #0b1f3a;
+  }
+
+  input[type="checkbox"].checkbox-brand:checked + span::after {
+    content: "✓";
+    position: absolute;
+    left: 0.18rem;
+    top: 0.05rem;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  input[type="checkbox"].checkbox-brand:focus-visible + span::before {
+    outline: 2px solid #c6922e;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-pulse-subtle {
+    animation: pulse-subtle 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse-subtle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
 
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+/* Forced Colors / High Contrast Mode safeguards */
+@media (forced-colors: active) {
+  .gold-text,
+  .gold-text-dark {
+    background-image: none;
+    color: CanvasText;
   }
 }

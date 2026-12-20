@@ -1,115 +1,141 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/components/AppProvider";
-import { CONTAINER, SectionTitle } from "@/components/ui";
-import { PILLAR_ORDER, PILLARS, SERVICES, servicesInPillar, type PillarId, type Service } from "@/data/services";
+import { EASE_LUXURY, PillButton, Section, SectionHeader, ServiceCard } from "@/components/ui";
+import {
+  GOAL_ORDER,
+  GOALS,
+  PILLAR_ORDER,
+  PILLARS,
+  SERVICES,
+  isGoalKey,
+  servicesForFilter,
+  servicesInPillar,
+  type GoalKey,
+  type ServicesFilter,
+} from "@/data/services";
 
-type Filter = "all" | PillarId;
-
-const FILTERS: { value: Filter; label: string }[] = [
+const PILLAR_FILTERS: { value: ServicesFilter; label: string }[] = [
   { value: "all", label: "All 13" },
   ...PILLAR_ORDER.map((id) => ({
-    value: id,
-    label: `${PILLARS[id].filterLabel} (${servicesInPillar(id).length})`,
+    value: id as ServicesFilter,
+    label: `${PILLARS[id].filterLabel} · ${servicesInPillar(id).length}`,
   })),
 ];
 
-/** The 13 services (id "services"). Pillar filter plus a card grid that opens the service drawer. */
+/**
+ * Services catalog (id "services"). Filter by pillar or goal with smooth animated layout transitions.
+ * In the All 13 view the goal matcher spans two columns so 13 cards + matcher fill 5 rows cleanly.
+ */
 export function ServicesShowcase() {
-  const { openService } = useApp();
-  const [filter, setFilter] = useState<Filter>("all");
+  const { openService, servicesFilter, setServicesFilter } = useApp();
 
-  const visible: Service[] = filter === "all" ? SERVICES : servicesInPillar(filter);
+  const visible = servicesForFilter(servicesFilter);
+  const showMatcher = servicesFilter === "all" || isGoalKey(servicesFilter);
+  const countLabel = isGoalKey(servicesFilter)
+    ? `Showing ${visible.length} for ${GOALS[servicesFilter].label}`
+    : `Showing ${visible.length} of ${SERVICES.length} services`;
 
   return (
-    <section id="services" aria-label="Our 13 services" className="scroll-mt-24 bg-champagne py-20 sm:py-28">
-      <div className={CONTAINER}>
-        <SectionTitle
-          eyebrow="13 Financial Solutions"
-          title={
-            <>
-              One partner for <span className="gold-text">every</span> financial need
-            </>
-          }
-          subtitle="Four pillars, thirteen products. Filter by pillar, then open any service to see what it covers and who it suits."
-        />
+    <Section id="services" ariaLabel="Our 13 financial services" tone="subtle">
+      <SectionHeader
+        eyebrow="13 Financial Solutions"
+        title={
+          <>
+            One partner for <span className="gold-text">every</span> financial need
+          </>
+        }
+        subtitle="Four disciplined pillars, thirteen regulated verticals. Filter by pillar or goal, then inspect any card for full specifications."
+      />
 
-        <div role="group" aria-label="Filter services by pillar" className="mt-12 flex flex-wrap justify-center gap-2.5">
-          {FILTERS.map((f) => {
-            const selected = f.value === filter;
-            return (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setFilter(f.value)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 ${
-                  selected
-                    ? "bg-burgundy text-cream shadow-[0_10px_22px_-12px_rgba(74,14,31,0.9)]"
-                    : "border border-hairline bg-white text-espresso hover:border-burgundy/40"
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="mt-6 text-center text-sm text-espresso-soft" aria-live="polite">
-          Showing <span className="font-semibold text-espresso tabular-nums">{visible.length}</span> of {SERVICES.length} services
-        </p>
-
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((service) => {
-            const pillar = PILLARS[service.pillar];
-            const Icon = service.icon;
-            return (
-              <li key={service.id}>
-                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                  <div className="h-1 w-full" style={{ backgroundColor: pillar.color }} aria-hidden="true" />
-                  <div className="flex flex-1 flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <span
-                        className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
-                        style={{ backgroundColor: pillar.tint, color: pillar.ink }}
-                      >
-                        <Icon className="h-6 w-6" aria-hidden="true" />
-                      </span>
-                      <span
-                        className="rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase"
-                        style={{ backgroundColor: pillar.tint, color: pillar.ink }}
-                      >
-                        {pillar.filterLabel}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 font-display text-xl leading-snug font-bold text-burgundy">{service.name}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-espresso-soft">{service.summary}</p>
-
-                    <p className="mt-4 inline-flex w-fit items-center rounded-full bg-gold-wash px-3 py-1 text-xs font-semibold text-gold-deep">
-                      {service.highlight}
-                    </p>
-
-                    <div className="mt-auto pt-6">
-                      <button
-                        type="button"
-                        onClick={() => openService(service.id)}
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-burgundy transition-colors duration-300 hover:text-gold-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
-                      >
-                        View Benefits
-                        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-                        <span className="sr-only">: {service.name}</span>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+      <div role="group" aria-label="Filter services by pillar" className="mt-10 flex flex-wrap justify-center gap-2">
+        {PILLAR_FILTERS.map((f) => (
+          <PillButton
+            key={f.value}
+            selected={f.value === servicesFilter}
+            tone="navy"
+            size="md"
+            onClick={() => setServicesFilter(f.value)}
+          >
+            {f.label}
+          </PillButton>
+        ))}
       </div>
-    </section>
+
+      <p className="mt-4 text-center text-sm text-ink-muted" aria-live="polite">
+        <span className="font-semibold text-ink tabular-nums">{countLabel}</span>
+        {isGoalKey(servicesFilter) ? (
+          <>
+            {" · "}
+            <button
+              type="button"
+              onClick={() => setServicesFilter("all")}
+              className="cursor-pointer font-semibold text-gold-deep underline underline-offset-4 transition-colors hover:text-navy"
+            >
+              Show all 13
+            </button>
+          </>
+        ) : null}
+      </p>
+
+      <motion.ul layout className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <AnimatePresence mode="popLayout">
+          {visible.map((service) => (
+            <ServiceCard key={service.id} service={service} onSelect={openService} />
+          ))}
+
+          {showMatcher ? (
+            <GoalMatcher
+              key="goal-matcher"
+              active={isGoalKey(servicesFilter) ? servicesFilter : null}
+              onPick={setServicesFilter}
+            />
+          ) : null}
+        </AnimatePresence>
+      </motion.ul>
+    </Section>
+  );
+}
+
+function GoalMatcher({ active, onPick }: { active: GoalKey | null; onPick: (filter: ServicesFilter) => void }) {
+  return (
+    <motion.li
+      layout
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.34, ease: EASE_LUXURY }}
+      className="sm:col-span-2 lg:col-span-2"
+    >
+      <div className="relative flex h-full flex-col justify-center overflow-hidden rounded-2xl border border-gold-bright/25 bg-[linear-gradient(135deg,#0B1F3A_0%,#061326_100%)] p-6 text-white shadow-[0_24px_50px_-28px_rgba(6,19,38,0.65)] sm:p-8">
+        <div
+          aria-hidden="true"
+          className="gridlines-finance pointer-events-none absolute inset-0 opacity-40"
+        />
+        <div className="relative">
+          <p className="text-[11px] font-semibold tracking-[0.2em] text-gold-bright uppercase">
+            Not sure which fits?
+          </p>
+          <h3 className="mt-2 font-display text-2xl font-bold text-white sm:text-[1.75rem]">
+            Pick your goal. We filter to the matching products.
+          </h3>
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3">
+            {GOAL_ORDER.map((key) => (
+              <PillButton
+                key={key}
+                selected={key === active}
+                tone="dark-gold"
+                size="md"
+                onClick={() => onPick(key)}
+                className="justify-start rounded-xl px-4 py-3 text-left"
+              >
+                {GOALS[key].label}
+              </PillButton>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.li>
   );
 }

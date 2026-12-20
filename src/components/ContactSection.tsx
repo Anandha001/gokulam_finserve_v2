@@ -1,23 +1,25 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CalendarCheck2, CheckCircle2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertCircle, CalendarCheck2, CheckCircle2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
-import { BTN_GOLD, CONTAINER, SectionTitle } from "@/components/ui";
+import { Button, EASE_LUXURY, PillButton, Section, SectionHeader, SurfaceCard } from "@/components/ui";
 import { SITE } from "@/data/site";
-import { SERVICES, type ServiceId } from "@/data/services";
+import { SERVICES, getService, type ServiceId } from "@/data/services";
 
 type FieldKey = "name" | "phone" | "email" | "consent";
 type Errors = Partial<Record<FieldKey, string>>;
 
 const FIELD_ORDER: FieldKey[] = ["name", "phone", "email", "consent"];
 
-/** Short label for a service pill, for example "SIF – Specialized Investment Fund" becomes "SIF". */
+const inputClass =
+  "w-full rounded-xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/65 transition-colors duration-200 focus:border-gold focus:bg-white focus:ring-2 focus:ring-gold/25 focus:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/20";
+
 function shortName(name: string): string {
   return name.split(/\s[–-]\s/)[0];
 }
 
-/** Accepts 10-digit Indian mobile numbers starting 6 to 9, with an optional +91 or 91 prefix. */
 function normalizePhone(raw: string): string {
   const digits = raw.replace(/[\s-]/g, "");
   if (digits.startsWith("+91")) return digits.slice(3);
@@ -38,9 +40,9 @@ function validate(values: { name: string; phone: string; email: string; consent:
   return errors;
 }
 
-/** Consultation booking (id "contact"). Pre-fills from the drawer and Wealth Lab, validates, then simulates a submit. */
+/** Consultation form (id "contact"). Pre-fills from the drawer and Wealth Lab, validates, and hands off via WhatsApp. */
 export function ContactSection() {
-  const { contactPrefill } = useApp();
+  const { contactPrefill, clearContactPrefill } = useApp();
 
   const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
   const [selected, setSelected] = useState<ServiceId[]>([]);
@@ -51,18 +53,24 @@ export function ContactSection() {
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<{ firstName: string; whatsappHref: string } | null>(null);
 
-  // A new prefill from the drawer or the Wealth Lab replaces the selection and note once.
   if (contactPrefill && contactPrefill.id !== appliedPrefill) {
     const { id, services, amountNote: note } = contactPrefill;
     setAppliedPrefill(id);
     setSelected(services);
     setAmountNote(note ?? "");
+    if (submitted) setSubmitted(null);
   }
 
   function toggleService(id: ServiceId) {
     setSelected((current) => (current.includes(id) ? current.filter((s) => s !== id) : [...current, id]));
+  }
+
+  function clearPlan() {
+    setAmountNote("");
+    setSelected([]);
+    clearContactPrefill();
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -75,93 +83,126 @@ export function ContactSection() {
       return;
     }
 
+    const serviceList = selected.length
+      ? selected.map((id) => shortName(getService(id).name)).join(", ")
+      : "a free consultation";
+    const parts = [
+      `Hi Gokulam Finserve, I'm ${name.trim()} (${normalizePhone(phone)}).`,
+      `I'm interested in ${serviceList}.`,
+      amountNote.trim() ? `${amountNote.trim()}.` : "",
+    ].filter(Boolean);
+    const whatsappHref = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(parts.join(" "))}`;
+
     setSubmitting(true);
-    // TODO: Replace this simulated delay with a real POST to the enquiry endpoint (CRM, email or form service).
+    // TODO: Replace simulated delay with a real POST to the client's enquiry endpoint (CRM, email, or form service).
     window.setTimeout(() => {
       setSubmitting(false);
-      setSubmitted(name.trim().split(/\s+/)[0]);
-    }, 900);
+      setSubmitted({ firstName: name.trim().split(/\s+/)[0], whatsappHref });
+    }, 650);
   }
 
-  const whatsappHref = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(SITE.whatsappGreeting)}`;
+  const whatsappGreetingHref = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(SITE.whatsappGreeting)}`;
+  const showPreview = amountNote.trim() !== "";
 
   return (
-    <section id="contact" aria-label="Book a free consultation" className="scroll-mt-24 bg-champagne py-20 sm:py-28">
-      <div className={CONTAINER}>
-        <SectionTitle
-          eyebrow="Free Consultation"
-          title={
-            <>
-              Let’s build your <span className="gold-text">plan</span> together
-            </>
-          }
-          subtitle="Share a few details and an advisor will walk through your numbers with you. No obligation, no hard sell."
-        />
+    <Section id="contact" ariaLabel="Book a free consultation" tone="canvas">
+      <SectionHeader
+        eyebrow="Free Consultation"
+        title={
+          <>
+            Let&apos;s build your <span className="gold-text">plan</span> together
+          </>
+        }
+        subtitle="Share a few details and a dedicated advisor will walk through your numbers with you. Zero obligation."
+      />
 
-        <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:gap-12">
-          <aside className="space-y-6 lg:col-span-5">
-            <ul className="space-y-4">
-              <ContactRow icon={<Phone className="h-5 w-5" aria-hidden="true" />} label="Call us">
-                {/* TODO: Replace with the client's real phone number in src/data/site.ts. */}
-                <a href={SITE.phoneHref} className="font-semibold text-burgundy hover:text-gold-deep">
-                  {SITE.phoneDisplay}
-                </a>
-              </ContactRow>
-              <ContactRow icon={<Mail className="h-5 w-5" aria-hidden="true" />} label="Email">
-                {/* TODO: Replace with the client's real email address in src/data/site.ts. */}
-                <a href={SITE.emailHref} className="font-semibold text-burgundy hover:text-gold-deep">
-                  {SITE.emailDisplay}
-                </a>
-              </ContactRow>
-              <ContactRow icon={<MapPin className="h-5 w-5" aria-hidden="true" />} label="Office">
-                {/* TODO: Replace with the client's office address in src/data/site.ts. */}
-                <span className="font-semibold text-burgundy">{SITE.officeAddress}</span>
-              </ContactRow>
-            </ul>
+      <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <aside className="space-y-5 lg:col-span-5">
+          <ul className="space-y-3">
+            <ContactRow icon={<Phone className="h-5 w-5" aria-hidden="true" />} label="Call us">
+              <a href={SITE.phoneHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
+                {SITE.phoneDisplay}
+              </a>
+            </ContactRow>
+            <ContactRow icon={<Mail className="h-5 w-5" aria-hidden="true" />} label="Email">
+              <a href={SITE.emailHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
+                {SITE.emailDisplay}
+              </a>
+            </ContactRow>
+            <ContactRow icon={<MapPin className="h-5 w-5" aria-hidden="true" />} label="Office">
+              <span className="font-semibold text-navy">{SITE.officeAddress}</span>
+            </ContactRow>
+          </ul>
 
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-emerald-jewel px-6 py-3.5 text-sm font-semibold text-cream shadow-[0_12px_26px_-12px_rgba(14,122,77,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0A5A38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-jewel"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              WhatsApp Consultation
-            </a>
+          <Button
+            as="a"
+            href={whatsappGreetingHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="emerald"
+            fullWidth
+            className="py-3.5"
+          >
+            <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            WhatsApp Consultation
+          </Button>
 
-            <div className="rounded-2xl border border-hairline bg-white p-6">
-              <div className="flex items-center gap-2.5">
-                <CalendarCheck2 className="h-5 w-5 text-gold-deep" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-burgundy">What happens on your free call</h3>
-              </div>
-              <ol className="mt-5 space-y-4">
-                {[
-                  "Share your goals and current commitments (about 5 minutes).",
-                  "We review your numbers and flag any protection or loan gaps.",
-                  "You receive a written next-step plan. Act on it only if it fits you.",
-                ].map((step, i) => (
-                  <li key={step} className="flex gap-3 text-sm leading-relaxed text-espresso-soft">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold-wash text-xs font-bold text-gold-deep tabular-nums">
-                      {i + 1}
-                    </span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
+          <SurfaceCard variant="elevated" padding="md">
+            <div className="flex items-center gap-2.5">
+              <CalendarCheck2 className="h-5 w-5 text-gold-deep" aria-hidden="true" />
+              <h3 className="font-display text-base font-bold text-navy">What happens on your free call</h3>
             </div>
-          </aside>
+            <ol className="mt-4 space-y-3">
+              {[
+                "Share your goals and current commitments (about 5 minutes).",
+                "We review your numbers and flag any protection or loan gaps.",
+                "You receive a written next-step plan. Act on it only if it fits you.",
+              ].map((step, i) => (
+                <li key={step} className="flex gap-3 text-sm leading-relaxed text-ink-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold-wash text-xs font-bold text-gold-deep tabular-nums">
+                    {i + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </SurfaceCard>
+        </aside>
 
-          <div className="rounded-3xl border border-hairline bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+        <SurfaceCard variant="elevated" padding="lg" className="rounded-3xl lg:col-span-7">
+          <AnimatePresence mode="wait">
             {submitted !== null ? (
-              <div role="status" className="flex flex-col items-start gap-4 py-6">
-                <CheckCircle2 className="h-12 w-12 text-emerald-jewel" aria-hidden="true" />
-                <h3 className="font-display text-2xl font-bold text-burgundy">
-                  Thank you{submitted ? `, ${submitted}` : ""}.
+              <motion.div
+                key="submitted"
+                role="status"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.3, ease: EASE_LUXURY }}
+                className="flex flex-col items-start gap-4 py-4"
+              >
+                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-wash text-emerald">
+                  <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+                </span>
+                <h3 className="font-display text-2xl font-bold text-navy">
+                  Thank you{submitted.firstName ? `, ${submitted.firstName}` : ""}.
                 </h3>
-                <p className="text-sm leading-relaxed text-espresso-soft">
-                  Your enquiry details are ready for our advisory team. {/* TODO: Confirm the real delivery channel before launch. */}
-                  For a faster response, use the WhatsApp button on the left.
+                <p className="text-sm leading-relaxed text-ink-muted">
+                  Your enquiry summary is ready. Send it on WhatsApp now for the fastest advisor response.
+                  {/* TODO: Confirm the real delivery channel before launch; the form itself does not send data yet. */}
                 </p>
+                <Button
+                  as="a"
+                  href={submitted.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="emerald"
+                  fullWidth
+                  className="py-3.5"
+                >
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  Open Pre-Filled WhatsApp Message
+                </Button>
                 <button
                   type="button"
                   onClick={() => {
@@ -172,13 +213,55 @@ export function ContactSection() {
                     setConsent(false);
                     setErrors({});
                   }}
-                  className="mt-2 text-sm font-semibold text-burgundy underline underline-offset-4 hover:text-gold-deep"
+                  className="mt-1 cursor-pointer text-sm font-semibold text-navy underline underline-offset-4 transition-colors hover:text-gold-deep"
                 >
                   Send another enquiry
                 </button>
-              </div>
+              </motion.div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              <motion.form
+                key="form"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                onSubmit={handleSubmit}
+                noValidate
+                className="space-y-5"
+              >
+                <AnimatePresence>
+                  {showPreview ? (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.25, ease: EASE_LUXURY }}
+                      className="overflow-hidden rounded-2xl border border-gold/45 bg-gold-wash p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[11px] font-semibold tracking-[0.16em] text-gold-deep uppercase">
+                            Plan summary
+                          </p>
+                          <p className="mt-1 text-sm leading-relaxed font-semibold text-navy">{amountNote}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearPlan}
+                          className="shrink-0 cursor-pointer text-xs font-semibold text-ink-muted underline underline-offset-4 hover:text-navy"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs text-ink-muted">
+                        {selected.length
+                          ? `For: ${selected.map((id) => shortName(getService(id).name)).join(", ")}`
+                          : "Select the services you want to discuss below."}
+                      </p>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field id="contact-name" label="Full name" error={errors.name} required>
                     <input
@@ -227,31 +310,24 @@ export function ContactSection() {
                 </Field>
 
                 <fieldset>
-                  <legend className="text-sm font-semibold text-espresso">Services you are interested in</legend>
-                  <p className="mt-1 text-xs text-espresso-soft">Select any that apply. You can change this later.</p>
+                  <legend className="text-sm font-semibold text-ink">Services you are interested in</legend>
+                  <p className="mt-1 text-xs text-ink-muted">Select any that apply. You can change this later.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {SERVICES.map((service) => {
-                      const on = selected.includes(service.id);
-                      return (
-                        <button
-                          key={service.id}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => toggleService(service.id)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
-                            on
-                              ? "bg-burgundy text-cream"
-                              : "border border-hairline bg-white text-espresso hover:border-burgundy/40 hover:bg-champagne"
-                          }`}
-                        >
-                          {shortName(service.name)}
-                        </button>
-                      );
-                    })}
+                    {SERVICES.map((service) => (
+                      <PillButton
+                        key={service.id}
+                        selected={selected.includes(service.id)}
+                        tone="navy"
+                        size="sm"
+                        onClick={() => toggleService(service.id)}
+                      >
+                        {shortName(service.name)}
+                      </PillButton>
+                    ))}
                   </div>
                 </fieldset>
 
-                <Field id="contact-amount" label="Amount or loan note (optional)">
+                <Field id="contact-amount" label="Amount or plan note (optional)">
                   <input
                     id="contact-amount"
                     name="amountNote"
@@ -259,12 +335,15 @@ export function ContactSection() {
                     value={amountNote}
                     onChange={(e) => setAmountNote(e.target.value)}
                     className={inputClass}
-                    placeholder="For example: ₹25,000 monthly SIP for 15 years"
+                    placeholder="For example: ₹25,000/mo SIP for 15 yrs"
                   />
                 </Field>
 
                 <div>
-                  <label className="flex items-start gap-3 text-sm leading-relaxed text-espresso-soft">
+                  <label
+                    htmlFor="contact-consent"
+                    className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink-muted"
+                  >
                     <input
                       id="contact-consent"
                       name="consent"
@@ -273,30 +352,30 @@ export function ContactSection() {
                       onChange={(e) => setConsent(e.target.checked)}
                       aria-invalid={Boolean(errors.consent)}
                       aria-describedby={errors.consent ? "contact-consent-error" : undefined}
-                      className="mt-1 h-4 w-4 shrink-0 accent-burgundy"
+                      className="checkbox-brand mt-1 h-4 w-4 shrink-0 cursor-pointer accent-navy"
                     />
-                    <span>I agree that Gokulam Finserve may contact me about this enquiry by phone, WhatsApp or email.</span>
+                    <span>
+                      I agree that {SITE.legalName} may contact me about this enquiry by phone, WhatsApp or email.
+                    </span>
                   </label>
                   {errors.consent ? <ErrorText id="contact-consent-error">{errors.consent}</ErrorText> : null}
                 </div>
 
-                <button type="submit" disabled={submitting} className={`${BTN_GOLD} w-full`}>
-                  {submitting ? "Sending your enquiry…" : "Request My Free Consultation"}
-                </button>
-                <p className="text-center text-[11px] leading-relaxed text-espresso-soft">
-                  We use your details only to respond to this enquiry. Advisory services are subject to KYC and suitability checks.
+                <Button type="submit" variant="primary" fullWidth disabled={submitting} className="py-3.5">
+                  {submitting ? "Preparing your enquiry…" : "Request My Free Consultation"}
+                </Button>
+                <p className="text-center text-[11px] leading-relaxed text-ink-muted">
+                  We use your details only to respond to this enquiry. Advisory services are subject to KYC and
+                  suitability checks.
                 </p>
-              </form>
+              </motion.form>
             )}
-          </div>
-        </div>
+          </AnimatePresence>
+        </SurfaceCard>
       </div>
-    </section>
+    </Section>
   );
 }
-
-const inputClass =
-  "w-full rounded-xl border border-hairline bg-white px-4 py-3 text-sm text-espresso placeholder:text-espresso-soft/60 transition-colors duration-200 focus:border-gold focus:ring-2 focus:ring-gold/30 focus:outline-none aria-[invalid=true]:border-crimson-jewel aria-[invalid=true]:ring-crimson-jewel/20";
 
 function Field({
   id,
@@ -313,9 +392,9 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-espresso">
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-ink">
         {label}
-        {required ? <span className="text-crimson-jewel"> *</span> : null}
+        {required ? <span className="text-danger"> *</span> : null}
       </label>
       {children}
       {error ? <ErrorText id={`${id}-error`}>{error}</ErrorText> : null}
@@ -325,19 +404,20 @@ function Field({
 
 function ErrorText({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-2 text-xs font-medium text-crimson-jewel">
-      {children}
+    <p id={id} className="mt-2 flex items-center gap-1.5 text-xs font-medium text-danger">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
     </p>
   );
 }
 
 function ContactRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-4 rounded-2xl border border-hairline bg-white p-5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-wash text-gold-deep">{icon}</span>
+    <li className="flex items-start gap-4 rounded-2xl border border-hairline bg-white p-4 shadow-[0_2px_10px_-6px_rgba(11,31,58,0.08)]">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy-wash text-navy">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-espresso-soft uppercase">{label}</p>
-        <p className="mt-1 text-sm break-words">{children}</p>
+        <p className="text-[11px] font-semibold tracking-[0.16em] text-ink-muted uppercase">{label}</p>
+        <div className="mt-1 text-sm break-words">{children}</div>
       </div>
     </li>
   );

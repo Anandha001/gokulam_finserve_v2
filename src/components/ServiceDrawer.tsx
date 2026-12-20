@@ -1,41 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, X } from "lucide-react";
+import { useRef, useState, type RefObject } from "react";
+import { motion } from "motion/react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
-import { BTN_GOLD } from "@/components/ui";
+import { Badge, Button, Drawer, EASE_LUXURY, PillarBadge } from "@/components/ui";
 import { PILLARS, getService, type Service, type ServiceId } from "@/data/services";
 
 /**
- * Service detail drawer. It slides in from the right, locks page scroll, and closes on Escape,
- * backdrop click or the close button. "Enquire" pre-selects this service in the contact form.
+ * Service detail drawer powered by the shared accessible <Drawer>.
+ * Preserves the last opened service so its content remains visible during the slide-out animation.
  */
 export function ServiceDrawer() {
   const { activeService, closeService, prefillContact, navigateTo } = useApp();
   const closeRef = useRef<HTMLButtonElement>(null);
-  // Keep the last opened service so the drawer still shows its content while it slides out.
   const [shown, setShown] = useState<ServiceId | null>(null);
   if (activeService && activeService !== shown) setShown(activeService);
 
   const isOpen = activeService !== null;
   const service = shown ? getService(shown) : null;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeService();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [isOpen, closeService]);
+  const pillar = service ? PILLARS[service.pillar] : null;
 
   function enquire(id: ServiceId) {
     closeService();
@@ -44,45 +28,23 @@ export function ServiceDrawer() {
   }
 
   return (
-    <>
-      <AnimatePresence>
-        {isOpen ? (
-          <motion.div
-            key="service-backdrop"
-            aria-hidden="true"
-            onClick={closeService}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[60] bg-wine/65 backdrop-blur-[2px]"
-          />
-        ) : null}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {isOpen && service ? (
-          <motion.aside
-            key="service-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="service-drawer-title"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "tween", duration: 0.35, ease: "easeOut" }}
-            className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-xl flex-col overflow-y-auto bg-ivory shadow-[-30px_0_60px_-30px_rgba(44,7,18,0.6)]"
-          >
-            <DrawerBody
-              service={service}
-              closeRef={closeRef}
-              onClose={closeService}
-              onEnquire={() => enquire(service.id)}
-            />
-          </motion.aside>
-        ) : null}
-      </AnimatePresence>
-    </>
+    <Drawer
+      open={isOpen && Boolean(service)}
+      onClose={closeService}
+      titleId="service-drawer-title"
+      maxWidth="xl"
+      topAccentColor={pillar?.color}
+      initialFocusRef={closeRef}
+    >
+      {service ? (
+        <DrawerBody
+          service={service}
+          closeRef={closeRef}
+          onClose={closeService}
+          onEnquire={() => enquire(service.id)}
+        />
+      ) : null}
+    </Drawer>
   );
 }
 
@@ -102,51 +64,50 @@ function DrawerBody({
 
   return (
     <>
-      <div className="h-1.5 w-full shrink-0" style={{ backgroundColor: pillar.color }} aria-hidden="true" />
-
-      <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-5 sm:px-8">
-        <span
-          className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.14em] uppercase"
-          style={{ backgroundColor: pillar.tint, color: pillar.ink }}
-        >
-          {pillar.label}
-        </span>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close service details"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hairline bg-white text-burgundy transition-colors duration-300 hover:border-gold hover:bg-gold-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-        >
+      <div className="flex items-start justify-between gap-4 border-b border-hairline bg-white px-6 py-5 sm:px-8">
+        <PillarBadge pillarId={service.pillar} labelOverride={pillar.label} showIcon={false} className="px-3 py-1 text-[11px]" />
+        <Button ref={closeRef} variant="icon" size="md" onClick={onClose} aria-label="Close service details">
           <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      <div className="flex flex-1 flex-col gap-7 px-6 py-8 sm:px-8">
         <div className="flex items-start gap-4">
           <span
-            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl"
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-hairline/60"
             style={{ backgroundColor: pillar.tint, color: pillar.ink }}
           >
             <Icon className="h-7 w-7" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="service-drawer-title" className="font-display text-2xl leading-tight font-bold text-burgundy">
+            <h2 id="service-drawer-title" className="font-display text-2xl leading-tight font-bold text-navy">
               {service.name}
             </h2>
-            <p className="mt-2 inline-flex rounded-full bg-gold-wash px-3 py-1 text-xs font-semibold text-gold-deep">
+            <Badge variant="gold" className="mt-2 tracking-[0.06em] normal-case">
               {service.highlight}
-            </p>
+            </Badge>
           </div>
         </div>
 
-        <p className="text-base leading-relaxed text-espresso-soft">{service.overview}</p>
+        <p className="text-base leading-relaxed text-ink-muted">{service.overview}</p>
+
+        <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-hairline bg-white p-4">
+          {service.specs.map((spec) => (
+            <div key={spec.label}>
+              <dt className="text-[10px] font-semibold tracking-[0.14em] text-ink-muted uppercase">{spec.label}</dt>
+              <dd className="mt-1 font-display text-base font-bold text-navy">{spec.value}</dd>
+            </div>
+          ))}
+        </dl>
 
         <div>
-          <h3 className="text-xs font-semibold tracking-[0.16em] text-espresso uppercase">Who should choose this?</h3>
+          <h3 className="text-xs font-semibold tracking-[0.16em] text-navy uppercase">Who should choose this?</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
             {service.idealFor.map((item) => (
-              <li key={item} className="rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-medium text-espresso">
+              <li
+                key={item}
+                className="rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink"
+              >
                 {item}
               </li>
             ))}
@@ -154,29 +115,37 @@ function DrawerBody({
         </div>
 
         <div>
-          <h3 className="text-xs font-semibold tracking-[0.16em] text-espresso uppercase">What you get</h3>
-          <ul className="mt-4 space-y-3">
-            {service.benefits.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-3 rounded-xl border border-hairline bg-white p-4 text-sm text-espresso">
+          <h3 className="text-xs font-semibold tracking-[0.16em] text-navy uppercase">What you get</h3>
+          <ul className="mt-4 space-y-2.5">
+            {service.benefits.map((benefit, i) => (
+              <motion.li
+                key={benefit}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: 0.08 + i * 0.05, ease: EASE_LUXURY }}
+                className="flex items-start gap-3 rounded-xl border border-hairline bg-white p-4 text-sm text-ink shadow-xs"
+              >
                 <span
                   className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full"
                   style={{ backgroundColor: pillar.color }}
                   aria-hidden="true"
                 >
-                  <Check className="h-3 w-3 text-cream" />
+                  <Check className="h-3 w-3 text-white" />
                 </span>
                 {benefit}
-              </li>
+              </motion.li>
             ))}
           </ul>
         </div>
 
         <div className="mt-auto space-y-4 pt-4">
-          <button type="button" onClick={onEnquire} className={`${BTN_GOLD} w-full`}>
+          <Button variant="primary" fullWidth onClick={onEnquire}>
             Enquire About {service.name}
-          </button>
-          <p className="text-center text-[11px] leading-relaxed text-espresso-soft">
-            Product features, eligibility and returns depend on the provider and market conditions. Read the scheme or policy document before you invest.
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <p className="text-center text-[11px] leading-relaxed text-ink-muted">
+            Product features, eligibility and returns depend on the provider and market conditions. Read the scheme or
+            policy document before you invest.
           </p>
         </div>
       </div>

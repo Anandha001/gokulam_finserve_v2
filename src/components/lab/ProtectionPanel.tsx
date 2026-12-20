@@ -1,114 +1,165 @@
 "use client";
 
 import { useState } from "react";
+import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { RangeField } from "@/components/lab/controls";
-import { BTN_OUTLINE_LIGHT } from "@/components/ui";
+import { AnimatedNumber, Button, LabPanelLayout, SurfaceCard } from "@/components/ui";
 import { CRORE, LAKH, formatCompactINR, healthCoverTier, termCoverRange } from "@/lib/formatINR";
+import { SLIDER_GRADIENTS } from "@/lib/theme";
 
-/** Smart Protection Check: term cover band from income, health tier from household, and gap against existing cover. */
+const RETIREMENT_AGE = 60;
+
+/** Protection Check tab: recommended term life cover band, health tier, and existing-cover gap analysis. */
 export function ProtectionPanel() {
   const { openService } = useApp();
   const [income, setIncome] = useState(12 * LAKH);
+  const [age, setAge] = useState(32);
   const [dependents, setDependents] = useState(2);
   const [existingCover, setExistingCover] = useState(0);
 
   const term = termCoverRange(income);
   const gap = Math.max(0, term.min - existingCover);
   const health = healthCoverTier(dependents, income);
+  const coverYears = Math.max(0, RETIREMENT_AGE - age);
 
-  // Scale the band to the larger of the recommended max and the existing cover, so the marker always fits.
   const scale = Math.max(term.max, existingCover, 1) * 1.1;
   const bandLeft = (term.min / scale) * 100;
   const bandWidth = ((term.max - term.min) / scale) * 100;
   const markerLeft = Math.min(100, (existingCover / scale) * 100);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="space-y-7 rounded-3xl border border-hairline bg-white p-6 sm:p-7 lg:col-span-5">
-        <RangeField
-          label="Annual income"
-          value={income}
-          min={3 * LAKH}
-          max={3 * CRORE}
-          step={50_000}
-          onChange={setIncome}
-          unit="₹"
-          format={(v) => formatCompactINR(v)}
-          colors={["#A61C4D", "#D4577F"]}
-        />
+    <LabPanelLayout
+      controls={
+        <>
+          <RangeField
+            label="Annual income"
+            value={income}
+            min={3 * LAKH}
+            max={3 * CRORE}
+            step={50_000}
+            onChange={setIncome}
+            unit="₹"
+            format={formatCompactINR}
+            colors={SLIDER_GRADIENTS.sapphire}
+          />
 
-        <RangeField
-          label="Dependents"
-          value={dependents}
-          min={0}
-          max={6}
-          step={1}
-          onChange={setDependents}
-          unit="people"
-          format={(v) => `${v}`}
-          colors={["#4A0E1F", "#8B2A4A"]}
-        />
+          <RangeField
+            label="Age"
+            value={age}
+            min={18}
+            max={70}
+            step={1}
+            onChange={setAge}
+            unit="yrs"
+            format={(v) => `${v} yrs`}
+            colors={SLIDER_GRADIENTS.teal}
+          />
 
-        <RangeField
-          label="Existing term cover"
-          value={existingCover}
-          min={0}
-          max={5 * CRORE}
-          step={1_00_000}
-          onChange={setExistingCover}
-          unit="₹"
-          format={(v) => formatCompactINR(v)}
-          colors={["#0F6B75", "#3FA6B0"]}
-        />
-      </div>
+          <RangeField
+            label="Dependents"
+            value={dependents}
+            min={0}
+            max={6}
+            step={1}
+            onChange={setDependents}
+            unit="people"
+            format={(v) => `${v}`}
+            colors={SLIDER_GRADIENTS.navy}
+          />
 
-      <div className="space-y-6 lg:col-span-7">
-        <div className="rounded-3xl border border-hairline bg-white p-6 sm:p-7">
-          <p className="text-xs font-semibold tracking-[0.16em] text-crimson-jewel uppercase">Term life cover band</p>
-          <p className="mt-2 font-display text-2xl font-bold text-burgundy tabular-nums">
-            {formatCompactINR(term.min)} – {formatCompactINR(term.max)}
-          </p>
-          <p className="mt-1 text-sm text-espresso-soft">Illustrative 10x to 15x annual income.</p>
+          <RangeField
+            label="Existing term cover"
+            value={existingCover}
+            min={0}
+            max={5 * CRORE}
+            step={1_00_000}
+            onChange={setExistingCover}
+            unit="₹"
+            format={formatCompactINR}
+            colors={SLIDER_GRADIENTS.emerald}
+          />
+        </>
+      }
+      results={
+        <>
+          <SurfaceCard variant="elevated" padding="md" className="rounded-3xl">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-sapphire-deep uppercase">
+                  Term life cover band
+                </p>
+                <p className="mt-1.5 font-display text-2xl font-bold text-navy tabular-nums">
+                  <AnimatedNumber value={term.min} format={formatCompactINR} /> –{" "}
+                  <AnimatedNumber value={term.max} format={formatCompactINR} />
+                </p>
+              </div>
+              <p className="text-xs text-ink-muted">
+                12x–15x income · cover till age {RETIREMENT_AGE}:{" "}
+                <span className="font-semibold text-ink">{coverYears} yrs</span>
+              </p>
+            </div>
 
-          <div className="relative mt-6 h-4" role="img" aria-label={`Recommended term cover ${formatCompactINR(term.min)} to ${formatCompactINR(term.max)}. Existing cover ${formatCompactINR(existingCover)}.`}>
-            <div className="absolute inset-0 rounded-full bg-champagne" />
             <div
-              className="absolute inset-y-0 rounded-full bg-[linear-gradient(90deg,#A61C4D,#D4577F)]"
-              style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
-            />
-            <div
-              className="absolute -top-1.5 -bottom-1.5 w-1 rounded-full bg-burgundy"
-              style={{ left: `calc(${markerLeft}% - 2px)` }}
-            />
-          </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-espresso-soft">
-            <span>Existing cover: <span className="font-semibold text-espresso tabular-nums">{formatCompactINR(existingCover)}</span></span>
-            <span className={gap > 0 ? "font-semibold text-crimson-jewel" : "font-semibold text-emerald-jewel"}>
-              {gap > 0 ? `Gap of about ${formatCompactINR(gap)}` : "Meets the 10x minimum"}
-            </span>
-          </div>
-        </div>
+              className="relative mt-5 h-4"
+              role="img"
+              aria-label={`Recommended term cover ${formatCompactINR(term.min)} to ${formatCompactINR(term.max)}. Existing cover ${formatCompactINR(existingCover)}.`}
+            >
+              <div className="pointer-events-none absolute inset-0 rounded-full bg-surface-subtle" />
+              <div
+                className="absolute inset-y-0 rounded-full bg-[linear-gradient(90deg,#1E3A8A,#3B82F6)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
+              />
+              <div
+                className="absolute -top-1.5 -bottom-1.5 w-1.5 rounded-full bg-navy ring-2 ring-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ left: `calc(${markerLeft}% - 3px)` }}
+              />
+            </div>
 
-        <div className="rounded-3xl border border-hairline bg-white p-6 sm:p-7">
-          <p className="text-xs font-semibold tracking-[0.16em] text-peacock-jewel uppercase">Suggested health cover</p>
-          <p className="mt-2 font-display text-xl font-bold text-burgundy">{health.name}</p>
-          <p className="mt-1 font-display text-3xl font-bold text-burgundy tabular-nums">{formatCompactINR(health.cover)}</p>
-          <p className="mt-2 text-sm leading-relaxed text-espresso-soft">{health.note}</p>
-        </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+              <span>
+                Existing cover: <span className="font-semibold text-ink tabular-nums">{formatCompactINR(existingCover)}</span>
+              </span>
+              {gap > 0 ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-danger">
+                  <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Gap of about {formatCompactINR(gap)}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-deep">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Meets the 12x minimum
+                </span>
+              )}
+            </div>
+          </SurfaceCard>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => openService("life-insurance")} className={BTN_OUTLINE_LIGHT}>
-            Enquire About Life Insurance
-          </button>
-          <button type="button" onClick={() => openService("health-insurance")} className={BTN_OUTLINE_LIGHT}>
-            Enquire About Health Insurance
-          </button>
-        </div>
-        <p className="text-xs leading-relaxed text-espresso-soft">
-          Indicative only. Premiums and final cover depend on age, health and underwriting, and are confirmed during your call.
-        </p>
-      </div>
-    </div>
+          <SurfaceCard variant="elevated" padding="md" className="rounded-3xl">
+            <p className="text-[11px] font-semibold tracking-[0.16em] text-teal-deep uppercase">Family health cover</p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+              <div className="max-w-md">
+                <p className="font-display text-xl font-bold text-navy">{health.name}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">{health.note}</p>
+              </div>
+              <p className="font-display text-3xl font-bold text-navy tabular-nums">
+                <AnimatedNumber value={health.cover} format={formatCompactINR} />
+              </p>
+            </div>
+          </SurfaceCard>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button variant="outline-light" onClick={() => openService("life-insurance")}>
+              Enquire About Life Insurance
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button variant="outline-light" onClick={() => openService("health-insurance")}>
+              Enquire About Health Insurance
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </>
+      }
+      disclaimer="Indicative only. Premiums and final cover depend on age, health and underwriting, and are confirmed during your call."
+    />
   );
 }

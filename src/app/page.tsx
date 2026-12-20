@@ -1,28 +1,26 @@
-import { AppProvider } from "@/components/AppProvider";
+import { CompareSection } from "@/components/CompareSection";
 import { ContactSection } from "@/components/ContactSection";
-import { Footer } from "@/components/Footer";
+import { FaqSection } from "@/components/FaqSection";
+import { FinserveApp } from "@/components/FinserveApp";
 import { HeroSection } from "@/components/HeroSection";
-import { Navbar } from "@/components/Navbar";
-import { ServiceDrawer } from "@/components/ServiceDrawer";
 import { ServicesShowcase } from "@/components/ServicesShowcase";
-import { WealthJourney } from "@/components/WealthJourney";
+import { StructuredData } from "@/components/StructuredData";
+import { TrustStrip } from "@/components/TrustStrip";
 import { WealthLab } from "@/components/WealthLab";
-import { WhyGokulam } from "@/components/WhyGokulam";
 
 export default function Home() {
   return (
-    <AppProvider>
-      <Navbar />
-      <main>
+    <>
+      <StructuredData />
+      <FinserveApp>
         <HeroSection />
+        <TrustStrip />
         <WealthLab />
         <ServicesShowcase />
-        <WhyGokulam />
-        <WealthJourney />
+        <CompareSection />
+        <FaqSection />
         <ContactSection />
-      </main>
-      <Footer />
-      <ServiceDrawer />
-    </AppProvider>
+      </FinserveApp>
+    </>
   );
 }

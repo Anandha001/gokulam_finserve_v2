@@ -2,12 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
-import type { ServiceId } from "@/data/services";
+import type { ServiceId, ServicesFilter } from "@/data/services";
 import type { InvestmentMode } from "@/lib/formatINR";
 
 export type LabTab = "simulator" | "goals" | "loans" | "protection";
 
-/** Values sent from the hero card into the Future Wealth Simulator. */
+/** Values sent from the hero card into the Future Wealth simulator. */
 export interface SimSeed {
   id: number;
   mode?: InvestmentMode;
@@ -20,6 +20,7 @@ export interface SimSeed {
 export interface ContactPrefill {
   id: number;
   services: ServiceId[];
+  /** Plan summary from the Wealth Lab, shown as a preview card in the form. */
   amountNote?: string;
 }
 
@@ -33,6 +34,10 @@ interface AppContextValue {
   openService: (id: ServiceId) => void;
   closeService: () => void;
 
+  /** Services grid filter. Shared so the navbar mega-menu can pre-select a pillar. */
+  servicesFilter: ServicesFilter;
+  setServicesFilter: (filter: ServicesFilter) => void;
+
   labTab: LabTab;
   setLabTab: (tab: LabTab) => void;
   simSeed: SimSeed | null;
@@ -40,6 +45,7 @@ interface AppContextValue {
 
   contactPrefill: ContactPrefill | null;
   prefillContact: (prefill: Omit<ContactPrefill, "id">) => void;
+  clearContactPrefill: () => void;
 
   /** Smooth-scroll to a section id. Pass `tab` to switch the Wealth Lab tab first. */
   navigateTo: (target: string, options?: { tab?: LabTab }) => void;
@@ -49,12 +55,17 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error("useApp must be used inside <AppProvider>");
+  if (!ctx) throw new Error("useApp must be used inside <FinserveApp>");
   return ctx;
 }
 
+/**
+ * Single source of truth for cross-section state. Every interactive section reads and writes
+ * through this context, so a click in one area (for example the hero) can drive another (the Wealth Lab).
+ */
 export function AppProvider({ children }: { children: ReactNode }) {
   const [activeService, setActiveService] = useState<ServiceId | null>(null);
+  const [servicesFilter, setServicesFilter] = useState<ServicesFilter>("all");
   const [labTab, setLabTabState] = useState<LabTab>("simulator");
   const [simSeed, setSimSeed] = useState<SimSeed | null>(null);
   const [contactPrefill, setContactPrefill] = useState<ContactPrefill | null>(null);
@@ -103,20 +114,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [nextId],
   );
 
+  const clearContactPrefill = useCallback(() => setContactPrefill(null), []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       activeService,
       openService,
       closeService,
+      servicesFilter,
+      setServicesFilter,
       labTab,
       setLabTab,
       simSeed,
       openLab,
       contactPrefill,
       prefillContact,
+      clearContactPrefill,
       navigateTo,
     }),
-    [activeService, openService, closeService, labTab, setLabTab, simSeed, openLab, contactPrefill, prefillContact, navigateTo],
+    [
+      activeService,
+      openService,
+      closeService,
+      servicesFilter,
+      labTab,
+      setLabTab,
+      simSeed,
+      openLab,
+      contactPrefill,
+      prefillContact,
+      clearContactPrefill,
+      navigateTo,
+    ],
   );
 
   return (

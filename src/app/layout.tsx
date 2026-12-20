@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { SITE } from "@/data/site";
+import { THEME_COLORS } from "@/lib/theme";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -17,19 +19,58 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "GOKULAM FINSERVE | Grow Your Wealth With Purpose. Protect It For Generations.",
-  description:
-    "13 financial solutions across Wealth, Fixed Income, Protection and Lending: mutual funds, SIF, AIF, PMS, bonds, NCDs, corporate FDs, LIC, life, health and general insurance, home and personal loans.",
+  metadataBase: new URL(SITE.url),
+  title: {
+    default: `${SITE.name} | Wealth Management, Mutual Funds, Insurance & Loans in India`,
+    template: `%s | ${SITE.name}`,
+  },
+  description: SITE.seoDescription,
+  keywords: [...SITE.keywords],
+  authors: [{ name: SITE.legalName, url: SITE.url }],
+  creator: SITE.legalName,
+  publisher: SITE.legalName,
+  category: "Finance",
+  alternates: {
+    canonical: "/",
+    languages: {
+      "en-IN": "/",
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: SITE.locale,
+    siteName: SITE.name,
+    url: "/",
+    title: `${SITE.name} | Structured Wealth. Protected Legacy.`,
+    description: SITE.shortDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} | Structured Wealth. Protected Legacy.`,
+    description: SITE.shortDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4A0E1F",
+  themeColor: THEME_COLORS.navy,
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN" className={`${playfair.variable} ${jakarta.variable}`}>
-      <body className="bg-ivory font-sans text-espresso antialiased">{children}</body>
+      <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }

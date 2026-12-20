@@ -1,44 +1,62 @@
 "use client";
 
+import type { MouseEvent } from "react";
+import { ArrowUp } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CONTAINER } from "@/components/ui";
 import { SITE } from "@/data/site";
-import { PILLAR_ORDER, PILLARS, servicesInPillar } from "@/data/services";
+import { PILLARS, SERVICES, type PillarId, type Service } from "@/data/services";
 
-const QUICK_LINKS: { label: string; target: string; tab?: "goals" }[] = [
-  { label: "Wealth Calculator", target: "wealth-lab" },
-  { label: "Life Goals", target: "goals", tab: "goals" },
-  { label: "Services", target: "services" },
-  { label: "Why Us", target: "why-us" },
-  { label: "How It Works", target: "process" },
-  { label: "Contact", target: "contact" },
+const EXPLORE: { label: string; target: string; href: string; tab?: "goals" }[] = [
+  { label: "Simulator", target: "wealth-lab", href: "#wealth-lab" },
+  { label: "Goal Planner", target: "goals", href: "#goals", tab: "goals" },
+  { label: "Services", target: "services", href: "#services" },
+  { label: "Compare", target: "compare", href: "#compare" },
+  { label: "FAQ", target: "faq", href: "#faq" },
+  { label: "Contact", target: "contact", href: "#contact" },
 ];
 
-/** Site footer: brand, quick links, all 13 services by pillar, contact placeholders and regulatory disclosures. */
+const SERVICE_GROUPS: { title: string; pillars: PillarId[] }[] = [
+  { title: "Wealth & Fixed Income", pillars: ["wealth", "fixed"] },
+  { title: "Insurance & Loans", pillars: ["protection", "credit"] },
+];
+
+/** Footer: brand and contact, crawlable anchor links, all 13 services, regulatory disclosures, and back-to-top. */
 export function Footer() {
   const { navigateTo, openService } = useApp();
+  const year = new Date().getFullYear();
+
+  const groupServices = (pillars: PillarId[]): Service[] => SERVICES.filter((s) => pillars.includes(s.pillar));
+
+  const onExploreClick = (e: MouseEvent<HTMLAnchorElement>, target: string, tab?: "goals") => {
+    e.preventDefault();
+    navigateTo(target, tab ? { tab } : undefined);
+  };
 
   return (
-    <footer className="relative bg-wine text-cream">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,#D49B2A,transparent)]" />
+    <footer className="relative bg-navy-deep text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,#C6922E,#E3B857,#C6922E,transparent)]"
+      />
 
-      <div className={`${CONTAINER} py-16 sm:py-20`}>
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
-          <div className="space-y-5 lg:col-span-4">
+      <div className={`${CONTAINER} py-14 lg:py-16`}>
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          <div className="space-y-4">
             <BrandLogo variant="dark" />
-            <p className="max-w-sm text-sm leading-relaxed text-blush">
-              Plan, protect and grow across 13 financial solutions with one trusted partner.
+            <p className="text-sm leading-relaxed text-mist">
+              Plan, protect and grow across 13 regulated financial solutions with one trusted private-banking partner.
             </p>
             {/* TODO: Replace the placeholder contact details in src/data/site.ts before launch. */}
-            <ul className="space-y-2 text-sm text-blush">
+            <ul className="space-y-1.5 text-sm text-mist">
               <li>
-                <a href={SITE.phoneHref} className="hover:text-gold-bright">
+                <a href={SITE.phoneHref} className="transition-colors hover:text-gold-bright">
                   {SITE.phoneDisplay}
                 </a>
               </li>
               <li>
-                <a href={SITE.emailHref} className="hover:text-gold-bright">
+                <a href={SITE.emailHref} className="transition-colors hover:text-gold-bright">
                   {SITE.emailDisplay}
                 </a>
               </li>
@@ -46,72 +64,79 @@ export function Footer() {
             </ul>
           </div>
 
-          <nav aria-label="Footer" className="lg:col-span-2">
+          <nav aria-label="Footer">
             <p className="text-xs font-semibold tracking-[0.18em] text-gold-bright uppercase">Explore</p>
-            <ul className="mt-5 space-y-3 text-sm">
-              {QUICK_LINKS.map((link) => (
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {EXPLORE.map((link) => (
                 <li key={link.label}>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(link.target, link.tab ? { tab: link.tab } : undefined)}
-                    className="text-left text-blush transition-colors duration-300 hover:text-gold-bright"
+                  <a
+                    href={link.href}
+                    onClick={(e) => onExploreClick(e, link.target, link.tab)}
+                    className="inline-block text-mist transition-colors duration-200 hover:text-gold-bright"
                   >
                     {link.label}
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
           </nav>
 
-          <div className="lg:col-span-6">
-            <p className="text-xs font-semibold tracking-[0.18em] text-gold-bright uppercase">All 13 services</p>
-            <div className="mt-5 grid gap-8 sm:grid-cols-2">
-              {PILLAR_ORDER.map((pillarId) => {
-                const pillar = PILLARS[pillarId];
-                return (
-                  <div key={pillarId}>
-                    <p className="text-sm font-semibold text-cream">{pillar.label}</p>
-                    <ul className="mt-3 space-y-2">
-                      {servicesInPillar(pillarId).map((service) => (
-                        <li key={service.id}>
-                          <button
-                            type="button"
-                            onClick={() => openService(service.id)}
-                            className="text-left text-sm text-blush transition-colors duration-300 hover:text-gold-bright"
-                          >
-                            {service.name}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
+          {SERVICE_GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="text-xs font-semibold tracking-[0.18em] text-gold-bright uppercase">{group.title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {groupServices(group.pillars).map((service) => (
+                  <li key={service.id}>
+                    <button
+                      type="button"
+                      onClick={() => openService(service.id)}
+                      className="flex cursor-pointer items-center gap-2 text-left text-sm text-mist transition-colors duration-200 hover:text-gold-bright"
+                    >
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ background: PILLARS[service.pillar].color }}
+                        aria-hidden="true"
+                      />
+                      {service.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ))}
         </div>
 
         {/* TODO: Have compliance review this disclosure text and the registration placeholders before launch. */}
-        <div className="mt-14 space-y-4 border-t border-gold/25 pt-8 text-xs leading-relaxed text-blush/85">
+        <div className="mt-12 space-y-3 border-t border-gold/20 pt-7 text-xs leading-relaxed text-mist/80">
           <p>
-            <span className="font-semibold text-gold-bright">Registrations:</span> {SITE.amfiArn} · {SITE.irdaiLicense}
+            <span className="font-semibold text-gold-bright">Registrations:</span> {SITE.amfiArn} · {SITE.irdaiLicense} ·{" "}
+            {SITE.sebiRegistration}
           </p>
           <p>
-            Mutual fund investments are subject to market risks. Read all scheme related documents carefully before investing.
-            Past performance is not indicative of future returns.
+            Mutual fund and market-linked investments are subject to market risks. Read all scheme and product documents
+            carefully before investing. Past performance is not indicative of future returns. SEBI-regulated products are
+            offered only through registered intermediaries.
           </p>
           <p>
-            Insurance is the subject matter of solicitation. Please read the sales brochure carefully before concluding a sale.
-          </p>
-          <p>
-            Projections, EMI figures and cover estimates on this website are illustrative and not guaranteed. Loan approval is
-            subject to the lender&apos;s policy and eligibility checks.
+            Insurance is the subject matter of solicitation. Read the sales brochure carefully before concluding a sale.
+            Projections, EMI and cover figures on this site are illustrative and not guaranteed. Loan approval is subject
+            to the lender&apos;s policy.
           </p>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 text-xs text-blush/70 sm:flex-row sm:items-center sm:justify-between">
-          <p>© Gokulam Finserve. All rights reserved.</p>
-          <p>Advice-led planning across wealth, protection and credit.</p>
+        <div className="mt-6 flex flex-col gap-3 text-xs text-mist/70 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} {SITE.legalName}. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <p>Advice-led planning across wealth, protection and credit.</p>
+            <button
+              type="button"
+              onClick={() => navigateTo("hero")}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-mist transition-colors hover:border-gold-bright/50 hover:text-gold-bright"
+            >
+              Top
+              <ArrowUp className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </footer>

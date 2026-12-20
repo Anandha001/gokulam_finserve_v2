@@ -235,9 +235,9 @@ export function prepaymentSavings(
 /*                            Protection (insurance) math                     */
 /* -------------------------------------------------------------------------- */
 
-/** Illustrative term cover band: 10x to 15x annual income. */
+/** Illustrative term cover band: 12x to 15x annual income. */
 export function termCoverRange(annualIncome: number): { min: number; max: number } {
-  return { min: annualIncome * 10, max: annualIncome * 15 };
+  return { min: annualIncome * 12, max: annualIncome * 15 };
 }
 
 export interface HealthTier {

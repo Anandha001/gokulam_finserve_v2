@@ -1,12 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, Check } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { EmiDonut } from "@/components/charts/EmiDonut";
 import { RangeField, Segmented } from "@/components/lab/controls";
-import { BTN_GOLD } from "@/components/ui";
+import {
+  AnimatedNumber,
+  Button,
+  EASE_LUXURY,
+  LabPanelLayout,
+  MetricTile,
+  PillButton,
+  SurfaceCard,
+} from "@/components/ui";
 import type { ServiceId } from "@/data/services";
 import { CRORE, LAKH, formatCompactINR, formatINR, loanSummary, prepaymentSavings } from "@/lib/formatINR";
+import { SLIDER_GRADIENTS } from "@/lib/theme";
 
 type LoanType = "home" | "personal";
 
@@ -26,7 +37,10 @@ const LOAN_DEFAULTS: Record<LoanType, LoanInputs> = {
   personal: { principal: 5 * LAKH, rate: 12, years: 5 },
 };
 
-const LOAN_LIMITS: Record<LoanType, { principal: [number, number]; rateMax: number; yearsMax: number; service: ServiceId; label: string }> = {
+const LOAN_LIMITS: Record<
+  LoanType,
+  { principal: [number, number]; rateMax: number; yearsMax: number; service: ServiceId; label: string }
+> = {
   home: { principal: [5 * LAKH, 5 * CRORE], rateMax: 14, yearsMax: 30, service: "home-loan", label: "Home loan" },
   personal: { principal: [50_000, 50 * LAKH], rateMax: 24, yearsMax: 7, service: "personal-loan", label: "Personal loan" },
 };
@@ -39,11 +53,12 @@ function formatTenure(months: number): string {
   return `${years} yrs ${rest} mo`;
 }
 
-/** Loan EMI Visualizer: principal vs interest split plus the saving from one extra EMI a year. */
+/** Loan EMI tab: principal vs interest donut plus one-extra-EMI-per-year savings simulator. */
 export function LoanPanel() {
   const { prefillContact, navigateTo } = useApp();
   const [type, setType] = useState<LoanType>("home");
   const [inputs, setInputs] = useState<Record<LoanType, LoanInputs>>(LOAN_DEFAULTS);
+  const [extraEmi, setExtraEmi] = useState(false);
 
   const limits = LOAN_LIMITS[type];
   const current = inputs[type];
@@ -53,102 +68,138 @@ export function LoanPanel() {
   const summary = loanSummary(current.principal, current.rate, current.years);
   const prepay = prepaymentSavings(current.principal, current.rate, current.years, summary.emi);
 
-  function discuss() {
+  function discussLoan() {
     prefillContact({
       services: [limits.service],
-      amountNote: `${limits.label} of ${formatINR(current.principal)} at ${current.rate}% for ${current.years} years`,
+      amountNote: `${limits.label} of ${formatINR(current.principal)} at ${current.rate}% for ${current.years} yrs, EMI ${formatINR(Math.round(summary.emi))}`,
     });
     navigateTo("contact");
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="space-y-7 rounded-3xl border border-hairline bg-white p-6 sm:p-7 lg:col-span-5">
-        <div>
-          <p className="mb-3 text-sm font-semibold text-espresso">Loan type</p>
-          <Segmented options={LOAN_TYPE_OPTIONS} value={type} onChange={setType} label="Loan type" />
-        </div>
-
-        <RangeField
-          label="Loan amount"
-          value={current.principal}
-          min={limits.principal[0]}
-          max={limits.principal[1]}
-          step={10_000}
-          onChange={(v) => setField("principal", v)}
-          unit="₹"
-          format={(v) => formatCompactINR(v)}
-          colors={["#B8821D", "#E8B84B"]}
-        />
-
-        <RangeField
-          label="Interest rate"
-          value={current.rate}
-          min={6}
-          max={limits.rateMax}
-          step={0.1}
-          onChange={(v) => setField("rate", v)}
-          unit="% p.a."
-          format={(v) => `${v}%`}
-          colors={["#C47F17", "#E8B84B"]}
-        />
-
-        <RangeField
-          label="Tenure"
-          value={current.years}
-          min={1}
-          max={limits.yearsMax}
-          step={1}
-          onChange={(v) => setField("years", v)}
-          unit="yrs"
-          format={(v) => `${v} yrs`}
-          colors={["#4A0E1F", "#8B2A4A"]}
-        />
-      </div>
-
-      <div className="space-y-6 lg:col-span-7">
-        <div className="rounded-3xl border border-hairline bg-white p-6 sm:p-7">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <EmiDonut
-              principal={current.principal}
-              totalInterest={summary.totalInterest}
-              emi={summary.emi}
-              className="w-full"
-            />
+    <LabPanelLayout
+      controls={
+        <>
+          <div>
+            <p className="mb-2.5 text-sm font-semibold text-ink">Loan type</p>
+            <Segmented options={LOAN_TYPE_OPTIONS} value={type} onChange={setType} label="Loan type" />
           </div>
-          <div className="mt-6 grid gap-3 border-t border-hairline pt-5 sm:grid-cols-2">
-            <p className="text-sm text-espresso-soft">
-              Total payable: <span className="font-semibold text-espresso tabular-nums">{formatINR(Math.round(summary.totalPayable))}</span>
-            </p>
-            <p className="text-sm text-espresso-soft sm:text-right">
-              Tenure: <span className="font-semibold text-espresso">{formatTenure(summary.months)}</span>
-            </p>
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-emerald-jewel/25 bg-emerald-wash p-5">
-          <p className="text-xs font-semibold tracking-[0.16em] text-emerald-jewel uppercase">Prepayment tip</p>
-          <p className="mt-2 text-sm leading-relaxed text-espresso">
-            Paying one extra EMI ({formatINR(Math.round(summary.emi))}) every year could save{" "}
-            <span className="font-semibold tabular-nums">{formatCompactINR(Math.round(prepay.interestSaved))}</span> in interest
-            {prepay.monthsSaved > 0 ? (
-              <>
-                {" "}and close the loan <span className="font-semibold">{formatTenure(prepay.monthsSaved)}</span> sooner
-              </>
-            ) : null}
-            .
-          </p>
-        </div>
+          <RangeField
+            label="Loan amount"
+            value={current.principal}
+            min={limits.principal[0]}
+            max={limits.principal[1]}
+            step={10_000}
+            onChange={(v) => setField("principal", v)}
+            unit="₹"
+            format={formatCompactINR}
+            colors={SLIDER_GRADIENTS.gold}
+          />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-md text-xs leading-relaxed text-espresso-soft">
-            Indicative EMI on a reducing balance. Final rate and eligibility depend on the lender&apos;s assessment.
-          </p>
-          <button type="button" onClick={discuss} className={`${BTN_GOLD} shrink-0`}>
-            Discuss This Loan With an Advisor →
-          </button>
-        </div>
-      </div>
-    </div>
+          <RangeField
+            label="Interest rate"
+            value={current.rate}
+            min={6}
+            max={limits.rateMax}
+            step={0.1}
+            onChange={(v) => setField("rate", v)}
+            unit="% p.a."
+            format={(v) => `${v}%`}
+            colors={SLIDER_GRADIENTS.teal}
+          />
+
+          <RangeField
+            label="Tenure"
+            value={current.years}
+            min={1}
+            max={limits.yearsMax}
+            step={1}
+            onChange={(v) => setField("years", v)}
+            unit="yrs"
+            format={(v) => `${v} yrs`}
+            colors={SLIDER_GRADIENTS.navy}
+          />
+        </>
+      }
+      results={
+        <>
+          <SurfaceCard variant="elevated" padding="md" className="rounded-3xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-display text-lg font-bold text-navy">Monthly EMI breakdown</p>
+              <PillButton
+                selected={extraEmi}
+                tone="emerald"
+                onClick={() => setExtraEmi((v) => !v)}
+                className="px-3.5 py-1.5"
+              >
+                {extraEmi ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                Pay 1 Extra EMI/yr
+              </PillButton>
+            </div>
+
+            <div className="mt-5">
+              <EmiDonut principal={current.principal} totalInterest={summary.totalInterest} emi={summary.emi} />
+            </div>
+          </SurfaceCard>
+
+          <AnimatePresence mode="wait">
+            {extraEmi ? (
+              <motion.div
+                key="prepay"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: EASE_LUXURY }}
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                <MetricTile
+                  tone="emerald"
+                  label="Interest saved"
+                  valueClassName="text-3xl"
+                  value={<AnimatedNumber value={Math.round(prepay.interestSaved)} format={(n) => formatCompactINR(Math.round(n))} />}
+                />
+                <MetricTile
+                  tone="navy"
+                  label="Loan ends sooner by"
+                  valueClassName="text-3xl"
+                  value={formatTenure(prepay.monthsSaved)}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="standard"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: EASE_LUXURY }}
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                <MetricTile
+                  tone="navy"
+                  label="Total interest"
+                  valueClassName="text-3xl"
+                  value={<AnimatedNumber value={Math.round(summary.totalInterest)} format={(n) => formatCompactINR(Math.round(n))} />}
+                />
+                <MetricTile
+                  tone="light"
+                  label="Total payable · tenure"
+                  valueClassName="text-2xl"
+                  value={<AnimatedNumber value={Math.round(summary.totalPayable)} format={(n) => formatCompactINR(Math.round(n))} />}
+                  subtext={formatTenure(summary.months)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      }
+      disclaimer="Indicative EMI on a reducing balance. Final rate and eligibility depend on the lender's assessment."
+      action={
+        <Button variant="primary" onClick={discussLoan}>
+          Discuss This Loan
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      }
+    />
   );
 }

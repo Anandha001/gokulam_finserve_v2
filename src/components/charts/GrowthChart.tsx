@@ -2,28 +2,25 @@
 
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatCompactINR, formatINR, type GrowthPoint } from "@/lib/formatINR";
+import { THEME_COLORS } from "@/lib/theme";
 
-/* Fixed viewBox keeps the chart crisp at every width. Padding leaves room for Indian-grouped axis labels. */
 const W = 720;
 const H = 340;
 const PAD = { left: 88, right: 18, top: 22, bottom: 40 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
-const COLOR_VALUE = "#4A0E1F";
-const COLOR_INVESTED = "#D49B2A";
-const COLOR_COMPARE = "#0E7A4D";
-const COLOR_GRID = "#E5DACB";
+const COLOR_VALUE = THEME_COLORS.navy;
+const COLOR_INVESTED = THEME_COLORS.gold;
+const COLOR_COMPARE = THEME_COLORS.emerald;
+const COLOR_GRID = THEME_COLORS.hairline;
 
 interface GrowthChartProps {
-  /** Year-by-year path, index equals year (index 0 is the starting point). */
   points: GrowthPoint[];
-  /** Optional comparison path plotted as a dotted line, for example a savings account. */
   comparison?: { label: string; points: GrowthPoint[] };
   className?: string;
 }
 
-/** Round the top of the y-axis up to a clean 1, 2, 2.5, 5 or 10 step. */
 function niceCeil(value: number): number {
   if (value <= 0) return 1;
   const pow = Math.pow(10, Math.floor(Math.log10(value)));
@@ -33,8 +30,8 @@ function niceCeil(value: number): number {
 }
 
 /**
- * Interactive growth chart: portfolio value vs total invested, with an optional comparison line.
- * Hover, touch-drag and arrow keys all update the tooltip. Horizontal touch drags scrub the chart.
+ * Interactive growth chart: portfolio value vs total invested, with an optional savings comparison line.
+ * Hover, touch-drag and arrow keys all update the tooltip cleanly.
  */
 export function GrowthChart({ points, comparison, className = "" }: GrowthChartProps) {
   const uid = useId().replace(/:/g, "");
@@ -86,7 +83,6 @@ export function GrowthChart({ points, comparison, className = "" }: GrowthChartP
   }
 
   function handleLeave(e: PointerEvent<HTMLDivElement>) {
-    // Keep the last touch position visible; clear it only for a mouse leaving the chart.
     if (e.pointerType !== "touch") setHoverYear(null);
   }
 
@@ -128,44 +124,52 @@ export function GrowthChart({ points, comparison, className = "" }: GrowthChartP
         <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full overflow-visible" role="img" aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={COLOR_VALUE} stopOpacity="0.28" />
-              <stop offset="100%" stopColor={COLOR_VALUE} stopOpacity="0.02" />
+              <stop offset="0%" stopColor={COLOR_VALUE} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={COLOR_VALUE} stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
           {yTicks.map((tick) => (
             <g key={`y-${tick}`}>
               <line x1={PAD.left} x2={W - PAD.right} y1={yFor(tick)} y2={yFor(tick)} stroke={COLOR_GRID} strokeWidth="1" />
-              <text x={PAD.left - 12} y={yFor(tick) + 4} textAnchor="end" className="fill-espresso-soft text-[11px] tabular-nums">
+              <text x={PAD.left - 12} y={yFor(tick) + 4} textAnchor="end" className="fill-ink-muted text-[11px] tabular-nums">
                 {formatCompactINR(tick)}
               </text>
             </g>
           ))}
 
           {xTicks.map((year) => (
-            <text key={`x-${year}`} x={xFor(year)} y={H - PAD.bottom + 22} textAnchor="middle" className="fill-espresso-soft text-[11px]">
+            <text key={`x-${year}`} x={xFor(year)} y={H - PAD.bottom + 22} textAnchor="middle" className="fill-ink-muted text-[11px]">
               {`Yr ${year}`}
             </text>
           ))}
 
           <path d={areaPath} fill={`url(#${uid}-area)`} />
-          <path d={investedPath} fill="none" stroke={COLOR_INVESTED} strokeWidth="2" strokeDasharray="6 6" strokeLinejoin="round" />
+          <path d={investedPath} fill="none" stroke={COLOR_INVESTED} strokeWidth="2.2" strokeDasharray="6 6" strokeLinejoin="round" />
           {comparePath ? (
             <path d={comparePath} fill="none" stroke={COLOR_COMPARE} strokeWidth="2.5" strokeDasharray="1 7" strokeLinecap="round" />
           ) : null}
           <path d={valuePath} fill="none" stroke={COLOR_VALUE} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
 
           {endPoint ? (
-            <circle cx={xFor(endPoint.year)} cy={yFor(endPoint.value)} r="5" fill={COLOR_VALUE} stroke="#FFFDF8" strokeWidth="2.5" />
+            <circle cx={xFor(endPoint.year)} cy={yFor(endPoint.value)} r="5" fill={COLOR_VALUE} stroke="#FFFFFF" strokeWidth="2.5" />
           ) : null}
 
           {hover ? (
             <g>
-              <line x1={xFor(hoverYear ?? 0)} x2={xFor(hoverYear ?? 0)} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="#1E1417" strokeOpacity="0.25" strokeDasharray="4 4" />
-              <circle cx={xFor(hover.year)} cy={yFor(hover.invested)} r="4.5" fill={COLOR_INVESTED} stroke="#FFFDF8" strokeWidth="2" />
-              <circle cx={xFor(hover.year)} cy={yFor(hover.value)} r="5.5" fill={COLOR_VALUE} stroke="#FFFDF8" strokeWidth="2.5" />
+              <line
+                x1={xFor(hoverYear ?? 0)}
+                x2={xFor(hoverYear ?? 0)}
+                y1={PAD.top}
+                y2={PAD.top + PLOT_H}
+                stroke={THEME_COLORS.ink}
+                strokeOpacity="0.22"
+                strokeDasharray="4 4"
+              />
+              <circle cx={xFor(hover.year)} cy={yFor(hover.invested)} r="4.5" fill={COLOR_INVESTED} stroke="#FFFFFF" strokeWidth="2" />
+              <circle cx={xFor(hover.year)} cy={yFor(hover.value)} r="5.5" fill={COLOR_VALUE} stroke="#FFFFFF" strokeWidth="2.5" />
               {hoverCompare ? (
-                <circle cx={xFor(hoverCompare.year)} cy={yFor(hoverCompare.value)} r="4.5" fill={COLOR_COMPARE} stroke="#FFFDF8" strokeWidth="2" />
+                <circle cx={xFor(hoverCompare.year)} cy={yFor(hoverCompare.value)} r="4.5" fill={COLOR_COMPARE} stroke="#FFFFFF" strokeWidth="2" />
               ) : null}
             </g>
           ) : null}
@@ -173,35 +177,35 @@ export function GrowthChart({ points, comparison, className = "" }: GrowthChartP
 
         {hover ? (
           <div
-            className="pointer-events-none absolute top-2 z-10 w-56 rounded-xl border border-hairline bg-white/95 p-3 text-xs shadow-xl backdrop-blur-sm"
+            className="pointer-events-none absolute top-2 z-10 w-56 rounded-xl border border-hairline bg-white/95 p-3 text-xs shadow-[0_18px_36px_-16px_rgba(11,31,58,0.28)] backdrop-blur-sm transition-transform duration-150 ease-out"
             style={{
               left: `${hoverXPct}%`,
               transform: hoverXPct > 62 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",
             }}
           >
-            <p className="font-display text-sm font-bold text-burgundy">Year {hover.year}</p>
+            <p className="font-display text-sm font-bold text-navy">Year {hover.year}</p>
             <dl className="mt-2 space-y-1.5">
               <div className="flex justify-between gap-3">
-                <dt className="flex items-center gap-1.5 text-espresso-soft">
+                <dt className="flex items-center gap-1.5 text-ink-muted">
                   <span className="h-2 w-2 rounded-full bg-gold" aria-hidden="true" />
                   Invested
                 </dt>
-                <dd className="font-semibold text-espresso tabular-nums">{formatINR(hover.invested)}</dd>
+                <dd className="font-semibold text-ink tabular-nums">{formatINR(hover.invested)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="flex items-center gap-1.5 text-espresso-soft">
-                  <span className="h-2 w-2 rounded-full bg-burgundy" aria-hidden="true" />
+                <dt className="flex items-center gap-1.5 text-ink-muted">
+                  <span className="h-2 w-2 rounded-full bg-navy" aria-hidden="true" />
                   Portfolio
                 </dt>
-                <dd className="font-semibold text-burgundy tabular-nums">{formatINR(hover.value)}</dd>
+                <dd className="font-semibold text-navy tabular-nums">{formatINR(hover.value)}</dd>
               </div>
               {hoverCompare && comparison ? (
                 <div className="flex justify-between gap-3">
-                  <dt className="flex items-center gap-1.5 text-espresso-soft">
-                    <span className="h-2 w-2 rounded-full bg-emerald-jewel" aria-hidden="true" />
+                  <dt className="flex items-center gap-1.5 text-ink-muted">
+                    <span className="h-2 w-2 rounded-full bg-emerald" aria-hidden="true" />
                     {comparison.label}
                   </dt>
-                  <dd className="font-semibold text-emerald-jewel tabular-nums">{formatINR(hoverCompare.value)}</dd>
+                  <dd className="font-semibold text-emerald-deep tabular-nums">{formatINR(hoverCompare.value)}</dd>
                 </div>
               ) : null}
             </dl>
@@ -209,16 +213,16 @@ export function GrowthChart({ points, comparison, className = "" }: GrowthChartP
         ) : null}
       </div>
 
-      <figcaption className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-espresso-soft">
+      <figcaption className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-muted">
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-6 bg-burgundy" aria-hidden="true" /> Portfolio value
+          <span className="h-0.5 w-6 bg-navy" aria-hidden="true" /> Portfolio value
         </span>
         <span className="flex items-center gap-2">
           <span className="w-6 border-t-2 border-dashed border-gold" aria-hidden="true" /> Total invested
         </span>
         {comparison ? (
           <span className="flex items-center gap-2">
-            <span className="w-6 border-t-2 border-dotted border-emerald-jewel" aria-hidden="true" /> {comparison.label}
+            <span className="w-6 border-t-2 border-dotted border-emerald" aria-hidden="true" /> {comparison.label}
           </span>
         ) : null}
       </figcaption>

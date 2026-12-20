@@ -47,40 +47,40 @@ export const PILLARS: Record<PillarId, Pillar> = {
     id: "wealth",
     label: "Wealth & Equity",
     filterLabel: "Wealth & Equity",
-    color: "#0E7A4D",
-    deep: "#0A5A38",
-    ink: "#0A5A38",
-    tint: "#E9F7F1",
+    color: "#057A55",
+    deep: "#045D41",
+    ink: "#045D41",
+    tint: "#ECFDF5",
     icon: TrendingUp,
   },
   fixed: {
     id: "fixed",
     label: "Fixed Income",
     filterLabel: "Fixed Income",
-    color: "#C47F17",
-    deep: "#8E5A0E",
-    ink: "#8E5A0E",
-    tint: "#FEF5E7",
+    color: "#B47818",
+    deep: "#8A5A0F",
+    ink: "#8A5A0F",
+    tint: "#FEF8EC",
     icon: Landmark,
   },
   protection: {
     id: "protection",
     label: "Protection & Insurance",
     filterLabel: "Insurance",
-    color: "#A61C4D",
-    deep: "#7B1237",
-    ink: "#7B1237",
-    tint: "#FCECF2",
+    color: "#1D4ED8",
+    deep: "#1E3A8A",
+    ink: "#1E40AF",
+    tint: "#EFF6FF",
     icon: ShieldCheck,
   },
   credit: {
     id: "credit",
     label: "Loans & Credit",
     filterLabel: "Loans",
-    color: "#0F6B75",
-    deep: "#0A4C54",
-    ink: "#0A4C54",
-    tint: "#E8F6F8",
+    color: "#0F766E",
+    deep: "#115E59",
+    ink: "#115E59",
+    tint: "#F0FDFA",
     icon: Banknote,
   },
 };
@@ -102,20 +102,29 @@ export type ServiceId =
   | "personal-loan"
   | "home-loan";
 
+export interface ServiceSpec {
+  label: string;
+  value: string;
+}
+
 export interface Service {
   id: ServiceId;
   name: string;
   pillar: PillarId;
   icon: LucideIcon;
-  /** Two-line benefit copy shown on the card. */
+  /** One concrete sentence shown on the card. */
   summary: string;
-  /** Quick benefit tag shown on the card. */
+  /** Quick benefit tag shown in the drawer. */
   highlight: string;
   overview: string;
   /** "Who should choose this?" chips. */
   idealFor: string[];
   /** Exactly four concrete benefits. */
   benefits: [string, string, string, string];
+  /** Exactly two facts shown as the micro-spec row on the card. */
+  specs: [ServiceSpec, ServiceSpec];
+  /** Row values for the comparison table. Indicative, confirm before publishing. */
+  compare: { minTicket: string; risk: string; liquidity: string; horizon: string };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -140,13 +149,18 @@ export const SERVICES: Service[] = [
       "Professional fund management and research",
       "Flexible top-ups, pauses and switches",
     ],
+    specs: [
+      { label: "Min", value: "₹500/mo" },
+      { label: "Horizon", value: "3–10+ Yrs" },
+    ],
+    compare: { minTicket: "₹500/mo SIP", risk: "Moderate to high", liquidity: "High (open-ended)", horizon: "3–10+ Yrs" },
   },
   {
     id: "sif",
     name: "SIF – Specialized Investment Fund",
     pillar: "wealth",
     icon: SlidersHorizontal,
-    summary: "SEBI-regulated strategies bridging Mutual Funds and PMS, for the ₹10L+ tier.",
+    summary: "SEBI-regulated strategies between mutual funds and PMS, from ₹10 Lakh.",
     highlight: "SEBI Regulated ₹10L+",
     overview:
       "Specialized Investment Funds sit between mutual funds and PMS. They run focused strategies under SEBI oversight with a higher minimum ticket, for investors who want more concentration than a general fund.",
@@ -157,13 +171,18 @@ export const SERVICES: Service[] = [
       "Clearer strategy mandate than a general fund",
       "Regular reporting and advisor reviews",
     ],
+    specs: [
+      { label: "Min", value: "₹10 Lakh" },
+      { label: "Regulation", value: "SEBI Regulated" },
+    ],
+    compare: { minTicket: "₹10 Lakh", risk: "Moderate to high", liquidity: "Medium", horizon: "5+ Yrs" },
   },
   {
     id: "aif",
     name: "AIF – Alternative Investment Fund",
     pillar: "wealth",
     icon: Gem,
-    summary: "Category I, II and III institutional-grade HNI strategies beyond listed markets.",
+    summary: "Category I, II and III strategies for qualified investors, beyond listed markets.",
     highlight: "Institutional Grade",
     overview:
       "Alternative Investment Funds pool capital from qualified investors into strategies beyond listed markets. Category I, II and III funds differ in strategy and carry multi-year lock-ins, so they suit long-horizon HNI and institutional portfolios.",
@@ -174,13 +193,18 @@ export const SERVICES: Service[] = [
       "Diversification beyond stocks and bonds",
       "SEBI-regulated structure and reporting",
     ],
+    specs: [
+      { label: "Min", value: "₹1 Crore" },
+      { label: "Category", value: "Cat I / II / III" },
+    ],
+    compare: { minTicket: "₹1 Crore", risk: "High", liquidity: "Low (multi-year lock-in)", horizon: "7+ Yrs" },
   },
   {
     id: "pms",
     name: "PMS – Portfolio Management Services",
     pillar: "wealth",
     icon: Briefcase,
-    summary: "Actively managed, bespoke equity portfolios built around high-conviction ideas.",
+    summary: "Actively managed, bespoke equity portfolios held directly in your name.",
     highlight: "Concentrated Conviction",
     overview:
       "Portfolio Management Services build a bespoke, directly held equity portfolio run by a SEBI-registered manager and tailored to your risk profile and tax position.",
@@ -191,6 +215,11 @@ export const SERVICES: Service[] = [
       "Full holdings transparency",
       "Rebalancing planned around your tax position",
     ],
+    specs: [
+      { label: "Min", value: "₹50 Lakh" },
+      { label: "Holding", value: "Direct Equity" },
+    ],
+    compare: { minTicket: "₹50 Lakh", risk: "Moderate to high", liquidity: "Medium", horizon: "5+ Yrs" },
   },
 
   /* ------------------------------ Fixed Income ------------------------------ */
@@ -199,7 +228,7 @@ export const SERVICES: Service[] = [
     name: "NCD – Non-Convertible Debentures",
     pillar: "fixed",
     icon: Building2,
-    summary: "Credit-vetted secured and high-yield corporate debentures with fixed coupons.",
+    summary: "Credit-vetted secured and unsecured corporate debentures with fixed coupons.",
     highlight: "Credit-Vetted Yield",
     overview:
       "Non-convertible debentures are corporate debt instruments that pay fixed coupons. Secured NCDs are backed by specific assets. We credit-vet every issuer before we recommend it.",
@@ -210,6 +239,11 @@ export const SERVICES: Service[] = [
       "Monthly, quarterly or maturity payouts",
       "Higher coupons than many bank deposits",
     ],
+    specs: [
+      { label: "Yield", value: "Fixed" },
+      { label: "Rating", value: "Credit-vetted" },
+    ],
+    compare: { minTicket: "₹10,000", risk: "Low to moderate (credit)", liquidity: "Low to medium", horizon: "3–5 Yrs" },
   },
   {
     id: "bonds",
@@ -227,6 +261,11 @@ export const SERVICES: Service[] = [
       "Maturity ladder for predictable cash flow",
       "Lower volatility than equity",
     ],
+    specs: [
+      { label: "Yield", value: "Fixed" },
+      { label: "Rating", value: "AAA / Sovereign" },
+    ],
+    compare: { minTicket: "₹10,000", risk: "Low", liquidity: "Medium (tradable)", horizon: "3–10 Yrs" },
   },
   {
     id: "corporate-fd",
@@ -244,6 +283,11 @@ export const SERVICES: Service[] = [
       "Flexible tenures and payout options",
       "Simple, fixed-return structure",
     ],
+    specs: [
+      { label: "Yield", value: "Fixed" },
+      { label: "Rating", value: "AAA / AA+" },
+    ],
+    compare: { minTicket: "₹10,000", risk: "Low", liquidity: "Low (premature exit penalty)", horizon: "1–5 Yrs" },
   },
 
   /* ------------------------- Protection & Insurance ------------------------- */
@@ -252,7 +296,7 @@ export const SERVICES: Service[] = [
     name: "LIC",
     pillar: "protection",
     icon: Crown,
-    summary: "Legacy savings, pension and guaranteed plans from the Life Insurance Corporation.",
+    summary: "Savings, pension and child plans from the Life Insurance Corporation of India.",
     highlight: "Trusted Legacy Plans",
     overview:
       "LIC offers long-standing savings-cum-protection plans: endowment, money-back, pension and child plans. Benefits are structured around milestones and follow the terms of each plan.",
@@ -263,13 +307,18 @@ export const SERVICES: Service[] = [
       "Benefits as per plan terms",
       "Family protection built into the plan",
     ],
+    specs: [
+      { label: "Coverage", value: "Savings + Protection" },
+      { label: "Claims", value: "Claim Support" },
+    ],
+    compare: { minTicket: "Per plan", risk: "Low", liquidity: "Low (plan lock-in)", horizon: "10–20 Yrs" },
   },
   {
     id: "life-insurance",
     name: "Life Insurance",
     pillar: "protection",
     icon: Users,
-    summary: "Pure term and family wealth shield at affordable premiums.",
+    summary: "Pure term cover that replaces your income for family at affordable premiums.",
     highlight: "Tax & Family Shield",
     overview:
       "Pure term plans give high life cover at low premiums. Choose a sum assured that replaces your income for your family, plus riders for critical illness or accident.",
@@ -280,13 +329,18 @@ export const SERVICES: Service[] = [
       "Income-replacement planning",
       "Tax benefits as per prevailing law",
     ],
+    specs: [
+      { label: "Coverage", value: "Term Cover" },
+      { label: "Claims", value: "Claim Support" },
+    ],
+    compare: { minTicket: "Premium-based", risk: "Protection only", liquidity: "Claim-only", horizon: "Policy term" },
   },
   {
     id: "health-insurance",
     name: "Health Insurance",
     pillar: "protection",
     icon: HeartPulse,
-    summary: "Family floaters, super top-ups and seamless claim guidance.",
+    summary: "Family floaters and super top-ups that keep hospital bills off your savings.",
     highlight: "Cashless Claim Support",
     overview:
       "Health cover that protects your savings from hospital bills. Choose a family floater, add a super top-up for large claims, or add critical illness cover for major diagnoses.",
@@ -297,13 +351,18 @@ export const SERVICES: Service[] = [
       "Critical illness lump-sum benefit",
       "Hands-on claim assistance from our team",
     ],
+    specs: [
+      { label: "Coverage", value: "Hospital Cover" },
+      { label: "Claims", value: "Claim Support" },
+    ],
+    compare: { minTicket: "Premium-based", risk: "Protection only", liquidity: "Claim-only", horizon: "Renews yearly" },
   },
   {
     id: "general-insurance",
     name: "General Insurance",
     pillar: "protection",
     icon: Umbrella,
-    summary: "Motor, home, travel and business asset protection.",
+    summary: "Motor, home, travel and business policies sized to your asset values.",
     highlight: "Asset Protection",
     overview:
       "Protect what you own. Motor, home, travel and business policies cover damage, liability and business interruption, sized to your asset values.",
@@ -314,6 +373,11 @@ export const SERVICES: Service[] = [
       "Renewal reminders and claim help",
       "One advisor for every policy",
     ],
+    specs: [
+      { label: "Coverage", value: "Motor · Home · Travel" },
+      { label: "Claims", value: "Claim Support" },
+    ],
+    compare: { minTicket: "Premium-based", risk: "Protection only", liquidity: "Claim-only", horizon: "Renews yearly" },
   },
 
   /* ------------------------------ Loans & Credit ---------------------------- */
@@ -322,7 +386,7 @@ export const SERVICES: Service[] = [
     name: "Personal Loan",
     pillar: "credit",
     icon: Wallet,
-    summary: "Fast, transparent unsecured funding for urgent and lifestyle needs.",
+    summary: "Unsecured funding with the EMI shown before you apply.",
     highlight: "Quick Disbursal",
     overview:
       "Unsecured personal loans for medical, travel, education or lifestyle needs. Terms are transparent, no collateral is needed, and you see the EMI before you commit.",
@@ -333,13 +397,18 @@ export const SERVICES: Service[] = [
       "Quick digital processing",
       "Flexible tenure options",
     ],
+    specs: [
+      { label: "Tenure", value: "Flexible" },
+      { label: "Sanction", value: "Fast Sanction" },
+    ],
+    compare: { minTicket: "₹50,000 loan", risk: "Credit (unsecured)", liquidity: "Fixed EMI", horizon: "1–5 Yrs" },
   },
   {
     id: "home-loan",
     name: "Home Loan",
     pillar: "credit",
     icon: Home,
-    summary: "Competitive rates, balance transfers and fast sanction across banks and HFCs.",
+    summary: "Compare bank and HFC offers, with balance transfer to cut interest cost.",
     highlight: "Fast Sanction",
     overview:
       "Compare home loan offers from leading banks and housing finance companies. We handle eligibility, documentation and balance transfers to lower your EMI.",
@@ -350,8 +419,36 @@ export const SERVICES: Service[] = [
       "Fast sanction support",
       "Documentation handled step by step",
     ],
+    specs: [
+      { label: "Tenure", value: "Up to 30 Yrs" },
+      { label: "Sanction", value: "Fast Sanction" },
+    ],
+    compare: { minTicket: "₹5 Lakh loan", risk: "Credit (secured)", liquidity: "Fixed or floating EMI", horizon: "Up to 30 Yrs" },
   },
 ];
+
+/* -------------------------------------------------------------------------- */
+/*                         Goal matcher and filter keys                        */
+/* -------------------------------------------------------------------------- */
+
+export type GoalKey = "grow" | "income" | "protect" | "loan";
+
+/** Goal shortcuts for the "Not sure which fits?" card. Each maps to a fixed product list. */
+export const GOALS: Record<GoalKey, { label: string; services: ServiceId[] }> = {
+  grow: { label: "Grow Wealth", services: ["mutual-funds", "sif", "aif", "pms"] },
+  income: { label: "Monthly Income", services: ["bonds", "ncd", "corporate-fd"] },
+  protect: { label: "Protect Family", services: ["life-insurance", "health-insurance", "lic"] },
+  loan: { label: "Low-Rate Loan", services: ["home-loan", "personal-loan"] },
+};
+
+export const GOAL_ORDER: GoalKey[] = ["grow", "income", "protect", "loan"];
+
+/** Services grid filter: all services, one pillar, or one goal shortcut. */
+export type ServicesFilter = "all" | PillarId | GoalKey;
+
+export function isGoalKey(value: ServicesFilter): value is GoalKey {
+  return value in GOALS;
+}
 
 /* -------------------------------------------------------------------------- */
 /*                                   Helpers                                  */
@@ -365,4 +462,11 @@ export function getService(id: ServiceId): Service {
 
 export function servicesInPillar(pillar: PillarId): Service[] {
   return SERVICES.filter((service) => service.pillar === pillar);
+}
+
+/** Resolve a grid filter to the services it shows, in brief order. */
+export function servicesForFilter(filter: ServicesFilter): Service[] {
+  if (filter === "all") return SERVICES;
+  if (isGoalKey(filter)) return GOALS[filter].services.map(getService);
+  return servicesInPillar(filter);
 }
