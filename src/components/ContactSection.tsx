@@ -120,9 +120,15 @@ export function ContactSection() {
         <aside className="space-y-5 lg:col-span-5">
           <ul className="space-y-3">
             <ContactRow icon={<Phone className="h-5 w-5" aria-hidden="true" />} label="Call us">
-              <a href={SITE.phoneHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
-                {SITE.phoneDisplay}
-              </a>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <a href={SITE.phoneHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
+                  {SITE.phoneDisplay}
+                </a>
+                <span className="text-hairline" aria-hidden="true">|</span>
+                <a href={SITE.secondaryPhoneHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
+                  {SITE.secondaryPhoneDisplay}
+                </a>
+              </div>
             </ContactRow>
             <ContactRow icon={<Mail className="h-5 w-5" aria-hidden="true" />} label="Email">
               <a href={SITE.emailHref} className="font-semibold text-navy transition-colors hover:text-gold-deep">
@@ -130,7 +136,9 @@ export function ContactSection() {
               </a>
             </ContactRow>
             <ContactRow icon={<MapPin className="h-5 w-5" aria-hidden="true" />} label="Office">
-              <span className="font-semibold text-navy">{SITE.officeAddress}</span>
+              <p className="font-semibold text-navy">{SITE.advisorName}</p>
+              <p className="text-xs text-ink-muted">{SITE.advisorDesignation}</p>
+              <p className="mt-0.5 text-sm font-medium text-ink">{SITE.officeAddress}</p>
             </ContactRow>
           </ul>
 

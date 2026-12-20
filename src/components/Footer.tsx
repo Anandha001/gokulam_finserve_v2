@@ -50,9 +50,15 @@ export function Footer() {
             </p>
             {/* TODO: Replace the placeholder contact details in src/data/site.ts before launch. */}
             <ul className="space-y-1.5 text-sm text-mist">
-              <li>
+              <li className="font-semibold text-white">{SITE.advisorName}</li>
+              <li className="text-xs text-mist/85">{SITE.advisorDesignation}</li>
+              <li className="flex flex-wrap items-center gap-x-2 pt-1">
                 <a href={SITE.phoneHref} className="transition-colors hover:text-gold-bright">
                   {SITE.phoneDisplay}
+                </a>
+                <span className="text-mist/40" aria-hidden="true">|</span>
+                <a href={SITE.secondaryPhoneHref} className="transition-colors hover:text-gold-bright">
+                  {SITE.secondaryPhoneDisplay}
                 </a>
               </li>
               <li>
