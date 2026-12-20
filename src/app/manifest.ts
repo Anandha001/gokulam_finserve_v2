@@ -1,19 +1,21 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/data/site";
+import { SITE, withBasePath } from "@/data/site";
 import { THEME_COLORS } from "@/lib/theme";
+
+export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE.name,
     short_name: SITE.legalName,
     description: SITE.shortDescription,
-    start_url: "/",
+    start_url: withBasePath("/"),
     display: "standalone",
     background_color: THEME_COLORS.canvas,
     theme_color: THEME_COLORS.navy,
     icons: [
       {
-        src: "/icon.svg",
+        src: withBasePath("/icon.svg"),
         sizes: "any",
         type: "image/svg+xml",
       },

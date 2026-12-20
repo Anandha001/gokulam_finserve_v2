@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 import { SITE } from "@/data/site";
 import { THEME_COLORS } from "@/lib/theme";
 
+export const dynamic = "force-static";
+
 export const alt = `${SITE.name} — Structured Wealth. Protected Legacy.`;
 export const size = {
   width: 1200,
@@ -87,7 +89,7 @@ export default function OpengraphImage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: "920px" }}>
+        <div style={{ display: "flex", flexDirection: "column", maxWidth: "1060px" }}>
           <div
             style={{
               display: "flex",
@@ -113,7 +115,7 @@ export default function OpengraphImage() {
           />
           <p
             style={{
-              fontSize: "24px",
+              fontSize: "22px",
               lineHeight: 1.4,
               color: THEME_COLORS.mist,
               margin: 0,

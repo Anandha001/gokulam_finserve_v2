@@ -18,29 +18,31 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl = SITE.url.endsWith("/") ? SITE.url : `${SITE.url}/`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${SITE.name} | Wealth Management, Mutual Funds, Insurance & Loans in India`,
     template: `%s | ${SITE.name}`,
   },
   description: SITE.seoDescription,
   keywords: [...SITE.keywords],
-  authors: [{ name: SITE.legalName, url: SITE.url }],
+  authors: [{ name: SITE.legalName, url: siteUrl }],
   creator: SITE.legalName,
   publisher: SITE.legalName,
   category: "Finance",
   alternates: {
-    canonical: "/",
+    canonical: siteUrl,
     languages: {
-      "en-IN": "/",
+      "en-IN": siteUrl,
     },
   },
   openGraph: {
     type: "website",
     locale: SITE.locale,
     siteName: SITE.name,
-    url: "/",
+    url: siteUrl,
     title: `${SITE.name} | Structured Wealth. Protected Legacy.`,
     description: SITE.shortDescription,
   },
